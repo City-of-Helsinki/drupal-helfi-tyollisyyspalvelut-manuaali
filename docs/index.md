@@ -1,19 +1,15 @@
-Helsinki työllisyyspalvelut DOCS
-==============
+# Developer documentation
 
-This file contains the general documentation on the Helsinki työllisyyspalvelut project. It is
-intended for developers who are involved in the project, and to ease the
-handover of activities and support to colleagues.
+Developer documentation for the Palvelumanuaali project. See the
+[README](../README.md) for the project overview and local environment setup.
 
-Project management
-------------------
+- [Development](development.md) – tests, coding standards and other tooling.
+- [Themes](themes.md) – the `palvelumanuaali` theme.
+- [Modules](modules.md) – custom module details.
 
-The project is managed using the following tools:
+## Deploying
 
-* Git repo: https://github.com/City-of-Helsinki/drupal-helfi-tyollisyyspalvelut-manuaali
-
-Hosting info
-------------
-
-The following environments are used in this project:
-
+Deployments are built with the Azure pipelines in the repository root
+(`azure-pipelines-*.yml`), and the container setup and deploy hooks are in
+`docker/openshift`. The deploy hook runs the Drupal deploy commands and imports
+the interface translations.
