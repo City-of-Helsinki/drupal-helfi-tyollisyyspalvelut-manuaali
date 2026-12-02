@@ -8,6 +8,8 @@ use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Field\FieldConfigInterface;
 use Drupal\Core\Field\FieldItemListInterface;
+use Drupal\hel_tpm_forms\ServiceTimeAndPlaceFieldVisibility;
+use Drupal\paragraphs\ParagraphInterface;
 use Drupal\require_on_publish\Plugin\Validation\Constraint\RequireOnPublishValidator;
 use Symfony\Component\Validator\Constraint;
 
@@ -70,11 +72,89 @@ final class ServiceRequireOnPublishConstraintValidator extends RequireOnPublishV
    * {@inheritdoc}
    */
   protected function validateField(FieldItemListInterface $items, bool $is_published, Constraint $constraint): void {
+    // Fields hidden by the entity's own values are not validated.
+    if (ServiceTimeAndPlaceFieldVisibility::isHiddenOnEntity($items->getEntity(), $items->getFieldDefinition()->getName())
+      || $this->isHiddenServiceField($items)) {
+      return;
+    }
+
     if ($is_published && $this->isServiceReadyToPublishFieldExempt($items)) {
       return;
     }
 
+    // The parent treats FALSE booleans as empty, but with radios (e.g.
+    // field_free_service: "free" = 0, "has costs" = 1) FALSE is a selected
+    // value. A boolean is empty only when no value has been selected.
+    if ($items->getFieldDefinition()->getType() === 'boolean' && !$items->isEmpty()) {
+      return;
+    }
+
     parent::validateField($items, $is_published, $constraint);
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * Same as the parent implementation, but skips paragraph fields that are
+   * hidden by the paragraph's own values, e.g. the service_time_and_place
+   * fields not shown for the selected service channel or date selection.
+   */
+  protected function validateParagraphReferenceField(FieldItemListInterface $items, bool $is_published, Constraint $constraint): void {
+    $field_name = $items->getFieldDefinition()->getName();
+
+    foreach ($items as $delta => $item) {
+      $paragraph = $item->entity;
+      if (!$paragraph instanceof ParagraphInterface) {
+        continue;
+      }
+
+      foreach ($paragraph->getFields() as $subfield) {
+        $definition = $subfield->getFieldDefinition();
+        if (!$definition instanceof FieldConfigInterface) {
+          continue;
+        }
+        $subname = $definition->getName();
+        if (ServiceTimeAndPlaceFieldVisibility::isHiddenOnEntity($paragraph, $subname)) {
+          continue;
+        }
+
+        $empty = $subfield->isEmpty();
+        $label = $definition->getLabel();
+
+        // Draft/unpublished: only warn_on_empty.
+        if (!$is_published) {
+          if ($empty && $definition->getThirdPartySetting('require_on_publish', 'warn_on_empty', FALSE)) {
+            $this->messenger->addWarning($this->t('@label may be empty until publishing.', ['@label' => $label]));
+          }
+          continue;
+        }
+
+        if ($empty && $definition->getThirdPartySetting('require_on_publish', 'require_on_publish', FALSE)) {
+          $this->context
+            ->buildViolation($constraint->message, ['@field_label' => $label])
+            ->atPath("{$field_name}[$delta].$subname")
+            ->addViolation();
+        }
+      }
+    }
+  }
+
+  /**
+   * Checks whether a service field is hidden by another field's value.
+   *
+   * The price is shown only when "The service has costs" (1) is selected in
+   * field_free_service.
+   */
+  protected function isHiddenServiceField(FieldItemListInterface $items): bool {
+    $entity = $items->getEntity();
+    if ($entity->getEntityTypeId() !== 'node'
+      || $entity->bundle() !== 'service'
+      || $items->getFieldDefinition()->getName() !== 'field_price'
+      || !$entity->hasField('field_free_service')) {
+      return FALSE;
+    }
+
+    return (string) $entity->get('field_free_service')->value !== '1';
   }
 
   /**

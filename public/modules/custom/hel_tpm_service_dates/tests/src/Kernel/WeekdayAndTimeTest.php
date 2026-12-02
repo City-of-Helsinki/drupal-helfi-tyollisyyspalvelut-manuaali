@@ -291,4 +291,23 @@ final class WeekdayAndTimeTest extends KernelTestBase {
     $this->assertSame(['value' => NULL], $widget->massageFormValues($values, [], $state));
   }
 
+  /**
+   * Tests that the field is empty when no weekday is selected.
+   */
+  public function testIsEmpty(): void {
+    $paragraph = Paragraph::create(['type' => 'schedule']);
+    $widget = $this->widget($paragraph);
+    $field_name = 'field_weekday_and_time';
+
+    $schedule = $this->schedule();
+    foreach (array_keys($schedule) as $day) {
+      $schedule[$day][0]['selector'] = 0;
+    }
+    $paragraph->set($field_name, $widget->massageFormValues([['value' => $schedule]], [], new FormState()));
+    $this->assertTrue($paragraph->get($field_name)->isEmpty());
+
+    $paragraph->set($field_name, $widget->massageFormValues([['value' => $this->schedule()]], [], new FormState()));
+    $this->assertFalse($paragraph->get($field_name)->isEmpty());
+  }
+
 }

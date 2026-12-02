@@ -7,10 +7,13 @@ dependencies:
     - node.type.service_location
     - paragraphs.paragraphs_type.service_time_and_place
   module:
+    - require_on_publish
     - tmgmt_content
 third_party_settings:
   tmgmt_content:
     excluded: false
+  require_on_publish:
+    require_on_publish: true
 id: paragraph.service_time_and_place.field_service_location
 field_name: field_service_location
 entity_type: paragraph

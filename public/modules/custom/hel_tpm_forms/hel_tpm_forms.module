@@ -5,7 +5,6 @@
  * This module creates various additional contents.
  */
 
-use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Render\Element;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\Core\Entity\EntityInterface;
@@ -17,6 +16,10 @@ use Drupal\Component\Utility\NestedArray;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Entity\Element\EntityAutocomplete;
 use Drupal\node\NodeInterface;
+use Drupal\Core\Entity\FieldableEntityInterface;
+use Drupal\Core\Field\FieldConfigInterface;
+use Drupal\Core\Field\WidgetBase;
+use Drupal\hel_tpm_forms\ServiceTimeAndPlaceFieldVisibility;
 
 /**
  * Implements hook_theme().
@@ -131,33 +134,11 @@ function hel_tpm_forms_service_price_form_alter_helper(array &$form, FormStateIn
     ':input[name="field_free_service"]' => ['value' => '1'],
   ];
 
+  // The price is required on publish only while visible, which is validated
+  // by the service_require_on_publish constraint. It isn't marked required
+  // client-side, so that drafts can be saved without a price.
+  // @see \Drupal\service_manual_workflow\Plugin\Validation\Constraint\ServiceRequireOnPublishConstraintValidator::isHiddenServiceField()
   $form['field_price']['#states'] = ['visible' => $has_costs];
-  $form['field_price']['widget'][0]['value']['#states'] = ['required' => $has_costs];
-
-  $form['#validate'][] = 'hel_tpm_forms_field_price_required_validate';
-}
-
-/**
- * Validate field_price required.
- *
- * @param array $form
- *   Form array.
- * @param \Drupal\Core\Form\FormStateInterface $form_state
- *   Form state object.
- *
- * @return void
- *   -
- */
-function hel_tpm_forms_field_price_required_validate(array $form, FormStateInterface &$form_state) {
-  // Price is required only when "The service has costs" ('1') is selected.
-  $free_service = $form_state->getValue(['field_free_service', 0, 'value']);
-  if ((string) $free_service !== '1') {
-    return;
-  }
-  $price_value = $form_state->getValue('field_price');
-  if (empty($price_value[0]['value'])) {
-    $form_state->setError($form['field_price']['widget'][0], new TranslatableMarkup('@name field is required.', ['@name' => $form['field_price']['widget']['#title']]));
-  }
 }
 
 /**
@@ -187,6 +168,9 @@ function hel_tpm_forms_time_and_location_form_helper(&$form, FormStateInterface 
   // Re-syncs the location accessibility display after browser form restore.
   $form['#attached']['library'][] = 'hel_tpm_forms/hel_tpm_forms';
 
+  $field_definitions = \Drupal::service('entity_field.manager')
+    ->getFieldDefinitions('paragraph', ServiceTimeAndPlaceFieldVisibility::BUNDLE);
+
   for ($i = 0; $i <= $form[$field_key]['widget']['#max_delta']; $i++) {
     if (empty($form[$field_key]['widget'][$i])) {
       continue;
@@ -194,71 +178,71 @@ function hel_tpm_forms_time_and_location_form_helper(&$form, FormStateInterface 
 
     $subform = &$form[$field_key]['widget'][$i]['subform'];
 
-    // Show service location only when the "location" channel is selected and
-    // require it while it is visible. Server-side check:
-    // hel_tpm_forms_validate_service_location_required().
-    if (isset($subform['field_service_location'], $subform['field_service_channel'])) {
-      $channel_input = sprintf(':input[name="%s[%s][subform][field_service_channel]"]', $field_key, $i);
-      $subform['field_service_location']['#states'] = [
-        'visible' => [
-          $channel_input => ['value' => 'location'],
-        ],
-      ];
-      if (isset($subform['field_service_location']['widget'][0]['target_id'])) {
-        $subform['field_service_location']['widget'][0]['target_id']['#states'] = [
-          'required' => [
-            $channel_input => ['value' => 'location'],
-          ],
+    // Show channel specific fields only when their channel is selected.
+    if (isset($subform[ServiceTimeAndPlaceFieldVisibility::CHANNEL_FIELD])) {
+      $channel_input = sprintf(':input[name="%s[%s][subform][%s]"]', $field_key, $i, ServiceTimeAndPlaceFieldVisibility::CHANNEL_FIELD);
+      foreach (ServiceTimeAndPlaceFieldVisibility::CHANNEL_DEPENDENT_FIELDS as $field_name => $channels) {
+        if (!isset($subform[$field_name]) || $channels === NULL) {
+          continue;
+        }
+        $subform[$field_name]['#states']['visible'] = [
+          $channel_input => array_map(
+            static fn (string $value): array => ['value' => $value],
+            $channels,
+          ),
         ];
       }
     }
 
-    // Show online service link only when the "online_service" channel is
-    // selected and require it while it is visible. Server-side check:
-    // hel_tpm_forms_validate_service_location_required().
-    if (isset($subform['field_online_service_link'], $subform['field_service_channel'])) {
-      $channel_input = sprintf(':input[name="%s[%s][subform][field_service_channel]"]', $field_key, $i);
-      $subform['field_online_service_link']['#states'] = [
-        'visible' => [
-          $channel_input => ['value' => 'online_service'],
-        ],
-      ];
-      if (isset($subform['field_online_service_link']['widget'][0]['uri'])) {
-        $subform['field_online_service_link']['widget'][0]['uri']['#states'] = [
-          'required' => [
-            $channel_input => ['value' => 'online_service'],
-          ],
+    // The phone service name is required with a required phone number.
+    // Otherwise it is enforced only with a number by the field constraint.
+    $phone_field_definition = $field_definitions['field_phone_service_number'] ?? NULL;
+    if ($phone_field_definition?->isRequired()
+      && $phone_field_definition->getSetting('title_required')
+      && isset($subform['field_phone_service_number']['widget'][0]['title'])) {
+      $subform['field_phone_service_number']['widget'][0]['title']['#required'] = TRUE;
+    }
+
+    // Fields shown only for some channel or date selection values can be
+    // configured as required or required on publish. They are required only
+    // while visible, so the static #required is replaced with #states.
+    // Server-side check:
+    // hel_tpm_forms_validate_service_time_and_location_visible_fields().
+    foreach (ServiceTimeAndPlaceFieldVisibility::getDependentFields() as $controller => $dependents) {
+      if (!isset($subform[$controller]['widget'])) {
+        continue;
+      }
+      $controller_input = sprintf(':input[name="%s[%s][subform][%s]"]', $field_key, $i, $controller);
+      $controller_options = array_values(array_diff(
+        array_map('strval', array_keys($subform[$controller]['widget']['#options'] ?? [])),
+        ['_none'],
+      ));
+      foreach ($dependents as $field_name => $values) {
+        if (!isset($subform[$field_name]['widget'])) {
+          continue;
+        }
+        // Multiple conditions for the same selector are OR'ed by #states.
+        $condition = [
+          $controller_input => array_map(
+            static fn (string $value): array => ['value' => $value],
+            $values ?? $controller_options,
+          ),
         ];
+        hel_tpm_forms_make_conditionally_required($subform[$field_name]['widget'], $condition);
       }
     }
 
-    // Show phone service number only when the "telephone_service" channel is
-    // selected and require the number while it is visible. Server-side check:
-    // hel_tpm_forms_validate_service_location_required().
-    if (isset($subform['field_phone_service_number'], $subform['field_service_channel'])) {
-      $channel_input = sprintf(':input[name="%s[%s][subform][field_service_channel]"]', $field_key, $i);
-      $subform['field_phone_service_number']['#states'] = [
-        'visible' => [
-          $channel_input => ['value' => 'telephone_service'],
-        ],
-      ];
-      if (isset($subform['field_phone_service_number']['widget'][0]['value'])) {
-        $subform['field_phone_service_number']['widget'][0]['value']['#states'] = [
-          'required' => [
-            $channel_input => ['value' => 'telephone_service'],
-          ],
-        ];
-      }
-      // The title (service name) is required with the number when the field
-      // requires it. Enforced on save by the field type's constraint.
-      $phone_field_definition = \Drupal::service('entity_field.manager')
-        ->getFieldDefinitions('paragraph', 'service_time_and_place')['field_phone_service_number'] ?? NULL;
-      if ($phone_field_definition?->getSetting('title_required') && isset($subform['field_phone_service_number']['widget'][0]['title'])) {
-        $subform['field_phone_service_number']['widget'][0]['title']['#states'] = [
-          'required' => [
-            $channel_input => ['value' => 'telephone_service'],
-          ],
-        ];
+    // require_on_publish marks paragraph subfields only for the core
+    // paragraphs widgets, not for this field's custom widget.
+    foreach ($field_definitions as $field_name => $definition) {
+      if (isset($subform[$field_name]['widget'])
+        && $definition instanceof FieldConfigInterface
+        && $definition->getThirdPartySetting('require_on_publish', 'require_on_publish', FALSE)) {
+        hel_tpm_forms_add_required_on_publish_indicator(
+          $subform[$field_name]['widget'],
+          $definition->getFieldStorageDefinition()->getMainPropertyName(),
+        );
+        $form['#attached']['library'][] = 'require_on_publish/require_on_publish';
       }
     }
 
@@ -284,23 +268,113 @@ function hel_tpm_forms_time_and_location_form_helper(&$form, FormStateInterface 
     unset($subform);
   }
 
-  $form['#validate'][] = 'hel_tpm_forms_validate_service_location_required';
+  $form['#validate'][] = 'hel_tpm_forms_validate_service_time_and_location_visible_fields';
 }
 
 /**
- * Requires channel specific fields based on the selected service channel.
+ * Checks whether a form element is an actual input, not just a wrapper.
  *
- * - field_service_location when the "location" channel is selected.
- * - field_online_service_link when the "online_service" channel is selected.
- * - field_phone_service_number when the "telephone_service" channel is
- *   selected.
+ * @param array $element
+ *   The form element.
+ *
+ * @return bool
+ *   TRUE if the element has a type that isn't only a wrapper of inputs.
+ */
+function hel_tpm_forms_is_input_element(array $element): bool {
+  return isset($element['#type'])
+    && !in_array($element['#type'], ['container', 'fieldset', 'details', 'item', 'markup'], TRUE);
+}
+
+/**
+ * Makes required widget elements required only when they are visible.
+ *
+ * Removes the static #required flag, which would also be enforced while the
+ * field is hidden, and marks the inputs required client-side with #states.
+ *
+ * @param array $element
+ *   The field widget element.
+ * @param array $condition
+ *   The #states condition under which the field is visible.
+ */
+function hel_tpm_forms_make_conditionally_required(array &$element, array $condition): void {
+  if (!empty($element['#required'])) {
+    $element['#required'] = FALSE;
+    $element['#hel_tpm_conditionally_required'] = TRUE;
+    if (hel_tpm_forms_is_input_element($element)) {
+      $element['#states']['required'] = $condition;
+    }
+  }
+  foreach (Element::children($element) as $key) {
+    if (is_array($element[$key])) {
+      hel_tpm_forms_make_conditionally_required($element[$key], $condition);
+    }
+  }
+}
+
+/**
+ * Adds the required on publish indicator to a field widget.
+ *
+ * Marks the same elements as require_on_publish_add_indicator() and also the
+ * field's main input (e.g. the autocomplete of an entity reference, the URL of
+ * a link or the start date of a date range), whose label is the visible one.
+ *
+ * @param array $widget
+ *   The field widget element.
+ * @param string|null $main_property
+ *   The field type's main property name.
+ */
+function hel_tpm_forms_add_required_on_publish_indicator(array &$widget, ?string $main_property): void {
+  require_on_publish_add_indicator($widget);
+  if ($main_property !== NULL && isset($widget[0][$main_property]) && is_array($widget[0][$main_property])) {
+    $widget[0][$main_property]['#required_on_publish'] = TRUE;
+  }
+}
+
+/**
+ * Finds the first input whose #required was replaced with #states.
+ *
+ * @param array $element
+ *   The built field widget element.
+ *
+ * @return array|null
+ *   The element, or NULL if there is none.
+ */
+function hel_tpm_forms_find_conditionally_required_element(array $element): ?array {
+  if (!empty($element['#hel_tpm_conditionally_required'])
+    && isset($element['#parents'])
+    && hel_tpm_forms_is_input_element($element)) {
+    return $element;
+  }
+  foreach (Element::children($element) as $key) {
+    if (is_array($element[$key]) && ($found = hel_tpm_forms_find_conditionally_required_element($element[$key]))) {
+      return $found;
+    }
+  }
+  return NULL;
+}
+
+/**
+ * Validates only the visible fields of service time and location paragraphs.
+ *
+ * Fields shown only for some service channel or date selection values are
+ * validated only while visible, e.g. with the "online_service" channel only
+ * field_online_service_link of the channel fields is validated:
+ * - Errors of hidden fields (required, required on publish or any other
+ *   widget/entity validation error) are removed.
+ * - Empty visible fields configured as required get a required error. Their
+ *   static #required was replaced with #states in
+ *   hel_tpm_forms_time_and_location_form_helper().
+ * - Fields configured as required on publish are validated by the
+ *   service_require_on_publish constraint, which skips hidden fields.
  *
  * @param array $form
  *   The form array.
  * @param \Drupal\Core\Form\FormStateInterface $form_state
  *   The form state.
+ *
+ * @see \Drupal\service_manual_workflow\Plugin\Validation\Constraint\ServiceRequireOnPublishConstraintValidator
  */
-function hel_tpm_forms_validate_service_location_required(array &$form, FormStateInterface $form_state): void {
+function hel_tpm_forms_validate_service_time_and_location_visible_fields(array &$form, FormStateInterface $form_state): void {
   // Only validate on real saves, not on AJAX actions such as paragraph
   // "Add more" or the location accessibility preview.
   $trigger = $form_state->getTriggeringElement();
@@ -309,41 +383,70 @@ function hel_tpm_forms_validate_service_location_required(array &$form, FormStat
   }
 
   $field_key = 'field_service_time_and_location';
-  $items = $form_state->getValue($field_key);
-  if (!is_array($items)) {
+  if (empty($form[$field_key]['widget'])) {
     return;
   }
 
-  // Channel value => [field name, value property, fallback title].
-  $required_by_channel = [
-    'location' => ['field_service_location', 'target_id', t('Location')],
-    'online_service' => ['field_online_service_link', 'uri', t('Online service link')],
-    'telephone_service' => ['field_phone_service_number', 'value', t('Phone number')],
-  ];
+  // The paragraph entities hold the submitted values: the widget extracts
+  // them on element validation.
+  $widget_state = WidgetBase::getWidgetState($form['#parents'] ?? [], $field_key, $form_state);
+  $field_definitions = \Drupal::service('entity_field.manager')
+    ->getFieldDefinitions('paragraph', ServiceTimeAndPlaceFieldVisibility::BUNDLE);
+  $dependent_fields = array_merge(...array_values(array_map(
+    'array_keys',
+    ServiceTimeAndPlaceFieldVisibility::getDependentFields(),
+  )));
 
-  foreach ($items as $delta => $item) {
-    // Skip non-item keys (add_more etc.) and closed/removed paragraphs.
-    if (!is_numeric($delta) || !isset($item['subform']) || !is_array($item['subform'])) {
-      continue;
-    }
-    $channel = $item['subform']['field_service_channel'][0]['value'] ?? NULL;
-    if (!isset($required_by_channel[$channel])) {
-      continue;
-    }
-    [$field_name, $property, $fallback_title] = $required_by_channel[$channel];
-    $subform = $form[$field_key]['widget'][$delta]['subform'] ?? [];
-    // The field is not on the paragraph form (e.g. not yet configured).
-    if (!isset($subform[$field_name])) {
-      continue;
-    }
-    if (!empty($item['subform'][$field_name][0][$property])) {
-      continue;
-    }
+  $errors = $form_state->getErrors();
+  $required_errors = [];
 
-    $element = $subform[$field_name]['widget'][0][$property] ?? NULL;
-    $title = $element['#title'] ?? $subform[$field_name]['widget']['#title'] ?? $fallback_title;
-    $name = sprintf('%s][%s][subform][%s][0][%s', $field_key, $delta, $field_name, $property);
-    $form_state->setErrorByName($name, t('@name field is required.', ['@name' => $title]));
+  foreach (Element::children($form[$field_key]['widget']) as $delta) {
+    $subform = $form[$field_key]['widget'][$delta]['subform'] ?? NULL;
+    $paragraph = $widget_state['paragraphs'][$delta]['entity'] ?? NULL;
+    if (!is_array($subform)
+      || !$paragraph instanceof FieldableEntityInterface
+      || $paragraph->bundle() !== ServiceTimeAndPlaceFieldVisibility::BUNDLE
+      || ($widget_state['paragraphs'][$delta]['mode'] ?? NULL) === 'removed') {
+      continue;
+    }
+    $controller_values = ServiceTimeAndPlaceFieldVisibility::getControllerValues($paragraph);
+
+    foreach ($dependent_fields as $field_name) {
+      $widget = $subform[$field_name]['widget'] ?? NULL;
+      if (!is_array($widget) || !isset($widget['#parents'], $field_definitions[$field_name])) {
+        continue;
+      }
+      $hidden = ServiceTimeAndPlaceFieldVisibility::isHidden($field_name, $controller_values);
+      $missing = $field_definitions[$field_name]->isRequired() && $paragraph->get($field_name)->isEmpty();
+
+      // Hidden fields are not validated. Empty visible required fields get a
+      // single required error instead of e.g. the NotNull violation message.
+      if ($hidden || $missing) {
+        $prefix = implode('][', $widget['#parents']);
+        foreach (array_keys($errors) as $name) {
+          if ($name === $prefix || str_starts_with((string) $name, $prefix . '][')) {
+            unset($errors[$name]);
+          }
+        }
+      }
+
+      if (!$hidden && $missing) {
+        $element = hel_tpm_forms_find_conditionally_required_element($widget) ?? $widget;
+        $title = $element['#title'] ?? $widget['#title'] ?? $field_definitions[$field_name]->getLabel();
+        $required_errors[implode('][', $element['#parents'])] = $element['#required_error']
+          ?? $widget[0]['#required_error']
+          ?? t('@name field is required.', ['@name' => $title]);
+      }
+    }
+  }
+
+  $errors = $required_errors + $errors;
+  if ($errors == $form_state->getErrors()) {
+    return;
+  }
+  $form_state->clearErrors();
+  foreach ($errors as $name => $message) {
+    $form_state->setErrorByName((string) $name, $message);
   }
 }
 
