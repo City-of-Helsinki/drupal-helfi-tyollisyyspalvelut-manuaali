@@ -1,0 +1,18 @@
+# Accessibility information of a service location, fetched with AJAX when a
+# location is selected on the service edit form. Only for users who can
+# create or edit services, and who can view the location.
+hel_tpm_forms.location_accessibility:
+  path: '/hel-tpm-forms/location-accessibility/{node}'
+  defaults:
+    _controller: '\Drupal\hel_tpm_forms\Controller\LocationAccessibilityController::content'
+  methods: [GET]
+  requirements:
+    node: '\d+'
+    _hel_tpm_forms_service_editor_access: 'TRUE'
+    _entity_access: 'node.view'
+  options:
+    parameters:
+      node:
+        type: 'entity:node'
+        bundle:
+          - service_location

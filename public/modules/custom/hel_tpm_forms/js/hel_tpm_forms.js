@@ -95,125 +95,172 @@
   }
 
   /**
-   * Re-syncs the location accessibility display after browser form restore.
+   * Path of the endpoint that returns a location's accessibility information.
    *
-   * On reload the server renders the display from the saved location, but the
-   * browser may restore a different (or emptied) input value. The display is
-   * hidden by CSS (data-location-accessibility-pending) until checked here:
-   * - input unchanged: reveal the display;
-   * - input emptied: clear the display;
-   * - input changed: trigger "change" so the AJAX callback replaces the
-   *   display (the replacement is not pending, so it shows).
+   * See hel_tpm_forms.routing.yml.
    */
-  Drupal.behaviors.helTpmLocationAccessibilitySync = {
+  const LOCATION_ACCESSIBILITY_PATH = 'hel-tpm-forms/location-accessibility/';
+
+  /**
+   * Attribute that hides the server-rendered display until it is checked.
+   */
+  const PENDING_ATTRIBUTE = 'data-location-accessibility-pending';
+
+  /**
+   * Matches the node id in an autocomplete value, e.g. "(123)".
+   *
+   * Same as EntityAutocomplete::extractEntityIdFromAutocompleteInput(). Not
+   * anchored to the end: labels with a comma are wrapped in double quotes
+   * (Tags::encode()), e.g. "Address 1, 00100 Helsinki (123)" with the quotes.
+   * The greedy ".+" makes it match the last parenthesis in the value.
+   */
+  const LOCATION_ID_PATTERN = /.+\s\((\d+)\)/;
+
+  /**
+   * Shows the selected location's accessibility information.
+   *
+   * The display is under the service location field on the service edit form.
+   * On page load the server renders it for the saved location. The browser
+   * may restore a different value to the field on reload, so the display is
+   * hidden by CSS until the value has been checked here.
+   */
+  Drupal.behaviors.helTpmLocationAccessibility = {
     attach(context) {
       const inputs = once(
-        'hel-tpm-location-accessibility-sync',
+        'hel-tpm-location-accessibility',
         'input[data-location-accessibility-wrapper]',
         context
       );
-      if (!inputs.length) {
-        return;
-      }
-      // Defer until all behaviors (incl. Drupal.ajax bindings) are attached.
-      setTimeout(function () {
-        inputs.forEach(function (input) {
-          const wrapper = document.getElementById(input.dataset.locationAccessibilityWrapper);
-          if (!wrapper) {
-            return;
-          }
-          skipUnchangedLocationRequests(input);
-          if (input.value === input.defaultValue) {
-            wrapper.removeAttribute('data-location-accessibility-pending');
-          }
-          else if (input.value.trim() === '') {
-            wrapper.replaceChildren();
-            wrapper.removeAttribute('data-location-accessibility-pending');
-          }
-          else {
-            $(input).trigger('change');
-          }
-        });
-      }, 0);
+      inputs.forEach(initLocationAccessibilityDisplay);
     }
   };
 
   /**
-   * Skips the location AJAX request when the value was already fetched.
-   *
-   * Selecting an autocomplete suggestion fires "autocompleteclose" and, when
-   * the field is left, "change" for the same value. Without this the slow
-   * request would run twice.
+   * Keeps the accessibility display in sync with the location field.
    *
    * @param {HTMLInputElement} input
    *   The location autocomplete input.
    */
-  function skipUnchangedLocationRequests(input) {
-    const ajax = findAjaxInstance(input);
-    if (ajax === null) {
-      return;
-    }
-
-    // The server rendered the display for the input's default value.
-    let lastRequestedValue = input.defaultValue;
-    const originalEventResponse = ajax.eventResponse;
-
-    ajax.eventResponse = function (element, event) {
-      if (input.value === lastRequestedValue) {
-        return;
-      }
-      lastRequestedValue = input.value;
-      return originalEventResponse.call(this, element, event);
-    };
-  }
-
-  /**
-   * Finds the Drupal AJAX instance bound to the given element.
-   *
-   * @param {HTMLElement} element
-   *   The element the #ajax settings are attached to.
-   *
-   * @return {Drupal.Ajax|null}
-   *   The AJAX instance, or null if there is none.
-   */
-  function findAjaxInstance(element) {
-    if (!Array.isArray(Drupal.ajax.instances)) {
-      return null;
-    }
-    const instance = Drupal.ajax.instances.find(function (ajaxInstance) {
-      return ajaxInstance !== null && ajaxInstance.element === element;
-    });
-    if (instance === undefined) {
-      return null;
-    }
-    return instance;
-  }
-
-  /**
-   * Shows a loading message in the location accessibility display.
-   *
-   * Core calls this for the #ajax 'progress' type "locationAccessibility"
-   * (core builds the method name with only the first letter in upper case).
-   * Core removes the loading message when the request ends, and on success
-   * the whole display is replaced with the loaded content.
-   */
-  Drupal.Ajax.prototype.setProgressIndicatorLocationaccessibility = function () {
-    if (!this.wrapper) {
-      return;
-    }
-    const wrapper = document.querySelector(this.wrapper);
+  function initLocationAccessibilityDisplay(input) {
+    const wrapper = document.getElementById(input.dataset.locationAccessibilityWrapper);
     if (wrapper === null) {
       return;
     }
 
-    const loadingMarkup = Drupal.theme('helTpmLocationAccessibilityLoading', this.progress.message);
-    this.progress.element = $(loadingMarkup);
+    // The server rendered the display for the field's default value.
+    let requestedLocationId = getLocationId(input.defaultValue);
 
-    // The previous location's information is stale while loading.
-    wrapper.replaceChildren();
-    wrapper.removeAttribute('data-location-accessibility-pending');
-    wrapper.append(this.progress.element.get(0));
-  };
+    function isStillSelected(locationId) {
+      return requestedLocationId === locationId;
+    }
+
+    function updateDisplay() {
+      const locationId = getLocationId(input.value);
+
+      // Selecting a suggestion fires "autocompleteclose", and leaving the
+      // field afterwards fires "change" for the same location.
+      if (locationId === requestedLocationId) {
+        wrapper.removeAttribute(PENDING_ATTRIBUTE);
+        return;
+      }
+      requestedLocationId = locationId;
+
+      if (locationId === null) {
+        setDisplayContent(wrapper, '');
+        return;
+      }
+      loadLocationAccessibility(wrapper, locationId, isStillSelected);
+    }
+
+    $(input).on('autocompleteclose change', updateDisplay);
+    updateDisplay();
+  }
+
+  /**
+   * Returns the location node id from the autocomplete field value.
+   *
+   * @param {string} value
+   *   The field value, e.g. "Library (123)" or, for a label with a comma,
+   *   "\"Address 1, 00100 Helsinki (123)\"".
+   *
+   * @return {string|null}
+   *   The node id, or null if the value doesn't reference a node.
+   */
+  function getLocationId(value) {
+    const match = value.match(LOCATION_ID_PATTERN);
+    if (match === null) {
+      return null;
+    }
+    return match[1];
+  }
+
+  /**
+   * Replaces the content of the display and makes it visible.
+   *
+   * @param {HTMLElement} wrapper
+   *   The display wrapper.
+   * @param {string} markup
+   *   The new content, from one of the Drupal.theme functions below.
+   */
+  function setDisplayContent(wrapper, markup) {
+    wrapper.innerHTML = markup;
+    wrapper.removeAttribute(PENDING_ATTRIBUTE);
+  }
+
+  /**
+   * Loads the accessibility information of a location into the display.
+   *
+   * @param {HTMLElement} wrapper
+   *   The display wrapper.
+   * @param {string} locationId
+   *   The location node id.
+   * @param {function(string): boolean} isStillSelected
+   *   Tells whether the location is still selected when its response arrives.
+   */
+  function loadLocationAccessibility(wrapper, locationId, isStillSelected) {
+    // The previous location's information is outdated while loading.
+    setDisplayContent(wrapper, Drupal.theme('helTpmLocationAccessibilityLoading'));
+
+    const ajax = Drupal.ajax({
+      url: Drupal.url(LOCATION_ACCESSIBILITY_PATH + locationId),
+      httpMethod: 'GET',
+      wrapper: wrapper.id,
+      // The loading message above is shown instead of core's throbber.
+      progress: {
+        type: 'none',
+      },
+    });
+
+    // Another location may have been selected while this one was loading:
+    // then this response is outdated and must not replace the display.
+    ajax.success = function (response, status) {
+      forgetAjaxInstance(ajax);
+      if (!isStillSelected(locationId)) {
+        return;
+      }
+      return Drupal.Ajax.prototype.success.call(this, response, status);
+    };
+
+    ajax.error = function () {
+      forgetAjaxInstance(ajax);
+      if (!isStillSelected(locationId)) {
+        return;
+      }
+      setDisplayContent(wrapper, Drupal.theme('helTpmLocationAccessibilityError'));
+    };
+
+    ajax.execute();
+  }
+
+  /**
+   * Removes a finished one-off AJAX instance from Drupal.ajax.instances.
+   *
+   * @param {Drupal.Ajax} ajax
+   *   The AJAX instance.
+   */
+  function forgetAjaxInstance(ajax) {
+    Drupal.ajax.instances[ajax.instanceIndex] = null;
+  }
 
   /**
    * Themes the location accessibility loading message.
@@ -223,19 +270,32 @@
    * the box looks the same and only its content changes when loaded. The
    * wrapper has aria-live="polite", so the message is announced from there.
    *
-   * @param {string} message
-   *   The message to show.
-   *
    * @return {string}
    *   The HTML markup.
    */
-  Drupal.theme.helTpmLocationAccessibilityLoading = function (message) {
-    const text = Drupal.checkPlain(message);
+  Drupal.theme.helTpmLocationAccessibilityLoading = function () {
+    const text = Drupal.checkPlain(Drupal.t('Loading location information…'));
     return `
       <div class="location-accessibility">
         <div class="infobox hel-tpm-location-accessibility__loading-box">
           <span class="hel-tpm-location-accessibility__spinner" aria-hidden="true"></span>
           <span>${text}</span>
+        </div>
+      </div>`;
+  };
+
+  /**
+   * Themes the message shown when the location information can't be loaded.
+   *
+   * @return {string}
+   *   The HTML markup.
+   */
+  Drupal.theme.helTpmLocationAccessibilityError = function () {
+    const text = Drupal.checkPlain(Drupal.t('The location information could not be loaded.'));
+    return `
+      <div class="location-accessibility">
+        <div class="infobox">
+          <p>${text}</p>
         </div>
       </div>`;
   };

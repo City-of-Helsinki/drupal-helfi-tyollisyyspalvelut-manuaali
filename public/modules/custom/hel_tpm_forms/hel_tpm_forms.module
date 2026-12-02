@@ -14,8 +14,8 @@ use Drupal\Core\Entity\Display\EntityFormDisplayInterface;
 use Drupal\Core\Entity\ContentEntityFormInterface;
 use Drupal\Component\Utility\Html;
 use Drupal\Component\Utility\NestedArray;
-use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Entity\Element\EntityAutocomplete;
+use Drupal\hel_tpm_forms\LocationAccessibilityBuilder;
 use Drupal\node\NodeInterface;
 
 /**
@@ -302,7 +302,7 @@ function hel_tpm_forms_time_and_location_form_helper(&$form, FormStateInterface 
  */
 function hel_tpm_forms_validate_service_location_required(array &$form, FormStateInterface $form_state): void {
   // Only validate on real saves, not on AJAX actions such as paragraph
-  // "Add more" or the location accessibility preview.
+  // "Add more".
   $trigger = $form_state->getTriggeringElement();
   if (isset($trigger['#limit_validation_errors']) && $trigger['#limit_validation_errors'] !== FALSE) {
     return;
@@ -378,24 +378,8 @@ function hel_tpm_forms_location_accessibility_attach(array &$subform, FormStateI
     $location = $default instanceof NodeInterface ? $default : NULL;
   }
 
-  $element['#ajax'] = [
-    'callback' => 'hel_tpm_forms_location_accessibility_ajax',
-    'event' => 'autocompleteclose change',
-    'wrapper' => $wrapper_id,
-    // Custom indicator rendered into the display wrapper, see
-    // Drupal.Ajax.prototype.setProgressIndicatorLocationaccessibility in
-    // js/hel_tpm_forms.js.
-    'progress' => [
-      'type' => 'locationAccessibility',
-      'message' => t('Loading location information…'),
-    ],
-    // The request can take a while; don't move the focus back to the
-    // location field when it completes, the user may have moved on.
-    'disable-refocus' => TRUE,
-  ];
-  // Don't validate the whole node form when the preview is refreshed.
-  $element['#limit_validation_errors'] = [];
-  // Lets JS find the display to re-sync after browser form restore.
+  // Lets JS find the display to update when another location is selected,
+  // see Drupal.behaviors.helTpmLocationAccessibility in js/hel_tpm_forms.js.
   $element['#attributes']['data-location-accessibility-wrapper'] = $wrapper_id;
 
   $build = hel_tpm_forms_location_accessibility_build($location, $wrapper_id);
@@ -403,22 +387,6 @@ function hel_tpm_forms_location_accessibility_attach(array &$subform, FormStateI
   // value; prevents a flash of a stale display after browser form restore.
   $build['#attributes']['data-location-accessibility-pending'] = '';
   $subform['field_service_location']['location_accessibility'] = $build;
-}
-
-/**
- * AJAX callback: re-renders the location accessibility display.
- *
- * Node forms are served from the form cache on AJAX requests, so the display
- * is built here from the submitted value instead of relying on a rebuild.
- */
-function hel_tpm_forms_location_accessibility_ajax(array &$form, FormStateInterface $form_state): array {
-  $trigger = $form_state->getTriggeringElement();
-  $wrapper_id = $trigger['#ajax']['wrapper'] ?? '';
-  $value = $trigger['#value'] ?? NULL;
-  return hel_tpm_forms_location_accessibility_build(
-    hel_tpm_forms_location_from_autocomplete_input(is_string($value) ? $value : NULL),
-    $wrapper_id
-  );
 }
 
 /**
@@ -451,7 +419,7 @@ function hel_tpm_forms_location_from_autocomplete_input(?string $input): ?NodeIn
  * @param \Drupal\node\NodeInterface|null $location
  *   The selected service location, if any.
  * @param string $wrapper_id
- *   The AJAX wrapper HTML id.
+ *   The HTML id of the wrapper.
  *
  * @return array
  *   Render array.
@@ -467,18 +435,9 @@ function hel_tpm_forms_location_accessibility_build(?NodeInterface $location, st
     '#weight' => 100,
   ];
 
-  if (!$location) {
-    return $build;
+  if ($location !== NULL) {
+    $build['content'] = \Drupal::service(LocationAccessibilityBuilder::class)->build($location);
   }
-
-  $access = $location->access('view', NULL, TRUE);
-  $cacheability = CacheableMetadata::createFromObject($access);
-  if ($access->isAllowed()) {
-    $build['content'] = \Drupal::entityTypeManager()
-      ->getViewBuilder('node')
-      ->view($location, 'location_accessibility');
-  }
-  $cacheability->applyTo($build);
 
   return $build;
 }
