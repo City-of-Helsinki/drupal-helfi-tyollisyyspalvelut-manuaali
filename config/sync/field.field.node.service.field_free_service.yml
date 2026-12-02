@@ -6,17 +6,20 @@ dependencies:
     - field.storage.node.field_free_service
     - node.type.service
   module:
+    - require_on_publish
     - tmgmt_content
 third_party_settings:
   tmgmt_content:
     excluded: false
+  require_on_publish:
+    require_on_publish: true
 id: node.service.field_free_service
 field_name: field_free_service
 entity_type: node
 bundle: service
 label: 'Palvelun hintatieto'
 description: 'Valitse "Palvelu on maksullinen", jos palvelu tai jokin sen osa on maksullinen. Valitse "Palvelu on maksullinen" myös, jos palvelu on jollekin asiakasryhmälle maksullinen.'
-required: true
+required: false
 translatable: false
 default_value: {  }
 default_value_callback: ''

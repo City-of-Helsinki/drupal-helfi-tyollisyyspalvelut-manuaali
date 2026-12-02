@@ -27,6 +27,17 @@ final class WeekdayAndTimeFieldItem extends MapItem {
 
   /**
    * {@inheritdoc}
+   *
+   * The widget stores ['value' => []] when no weekday is selected, which the
+   * parent would treat as a value. Empty means that no weekday is selected,
+   * so required and required on publish checks work.
+   */
+  public function isEmpty() {
+    return empty($this->values['value']);
+  }
+
+  /**
+   * {@inheritdoc}
    */
   public function preSave() {
     parent::preSave();

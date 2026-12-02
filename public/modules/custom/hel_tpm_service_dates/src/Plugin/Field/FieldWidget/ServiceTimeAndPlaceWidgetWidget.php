@@ -50,15 +50,6 @@ class ServiceTimeAndPlaceWidgetWidget extends ParagraphsClassicAsymmetricWidget 
   ];
 
   /**
-   * Mapped fields that are only toggled visible, but not required.
-   *
-   * @var string[]
-   */
-  public static array $optionalDependencyFields = [
-    'field_time_additional_info_html',
-  ];
-
-  /**
    * {@inheritdoc}
    */
   public function formElement(FieldItemListInterface $items, $delta, array $element, array &$form, FormStateInterface $form_state) {
@@ -160,10 +151,16 @@ class ServiceTimeAndPlaceWidgetWidget extends ParagraphsClassicAsymmetricWidget 
 
   /**
    * {@inheritdoc}
+   *
+   * Requiredness of the mapped fields follows their field configuration
+   * (required or required on publish) and is validated only while they are
+   * visible.
+   *
+   * @see hel_tpm_forms_validate_service_time_and_location_visible_fields()
+   * @see \Drupal\hel_tpm_forms\ServiceTimeAndPlaceFieldVisibility
    */
   public function elementValidate($element, FormStateInterface $form_state, $form) {
     $this->clearUnselectedDateFields($element, $form_state);
-    $this->validateRequiredDependencyFields($element, $form_state);
     parent::elementValidate($element, $form_state, $form);
   }
 
@@ -248,69 +245,6 @@ class ServiceTimeAndPlaceWidgetWidget extends ParagraphsClassicAsymmetricWidget 
 
       // If dependency isn't selected set field value to empty.
       $form_state->setValue($parents, []);
-    }
-  }
-
-  /**
-   * Additional validation for dependent date field.
-   *
-   * @param array $element
-   *   Widget element.
-   * @param \Drupal\Core\Form\FormStateInterface $form_state
-   *   Form state object.
-   *
-   * @return void
-   *   -
-   */
-  protected function validateRequiredDependencyFields(array $element, FormStateInterface &$form_state): void {
-    $values = $form_state->getValues();
-    if (empty($element['subform']['field_date_selection'])) {
-      return;
-    }
-
-    $controller = $element['subform']['field_date_selection'];
-    $parent_element = $controller['widget']['#field_parents'];
-    $parents = array_merge($parent_element, ['field_date_selection', 0, 'value']);
-
-    $controller_value = NestedArray::getValue($values, $parents);
-
-    if (empty($controller_value)) {
-      return;
-    }
-
-    foreach (self::$dependencyMapping as $field => $dependencies) {
-
-      if (in_array($field, self::$optionalDependencyFields)) {
-        continue;
-      }
-
-      if (!in_array($controller_value, $dependencies)) {
-        continue;
-      }
-
-      $element_keys = array_merge($parent_element, [$field, 0, 'value']);
-      $field_value = NestedArray::getValue($values, $element_keys);
-      $valid = FALSE;
-
-      if ($field === 'field_weekday_and_time') {
-        $message = $this->t('At least one weekday and time field is required.');
-        foreach ($field_value as $row) {
-          if ($row[0]['selector'] == 1) {
-            $valid = TRUE;
-            break;
-          }
-        }
-      }
-      else {
-        $valid = !empty($field_value);
-      }
-      if (!$valid) {
-        $error_element = $element['subform'][$field]['widget'];
-        if (empty($message)) {
-          $message = $this->t('@name field is required.', ['@name' => $error_element['#title']]);
-        }
-        $form_state->setError($error_element, $message);
-      }
     }
   }
 

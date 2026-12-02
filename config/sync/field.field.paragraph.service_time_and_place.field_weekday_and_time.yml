@@ -7,10 +7,13 @@ dependencies:
     - paragraphs.paragraphs_type.service_time_and_place
   module:
     - hel_tpm_service_dates
+    - require_on_publish
     - tmgmt_content
 third_party_settings:
   tmgmt_content:
     excluded: false
+  require_on_publish:
+    require_on_publish: true
 id: paragraph.service_time_and_place.field_weekday_and_time
 field_name: field_weekday_and_time
 entity_type: paragraph
