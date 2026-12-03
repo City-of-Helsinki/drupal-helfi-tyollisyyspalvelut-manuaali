@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace Drupal\service_manual_workflow\Plugin\Validation\Constraint;
 
+use Drupal\content_moderation\ModerationInformationInterface;
 use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\Core\Entity\EntityDisplayRepositoryInterface;
 use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Field\FieldConfigInterface;
 use Drupal\Core\Field\FieldItemListInterface;
+use Drupal\Core\Messenger\MessengerInterface;
 use Drupal\hel_tpm_forms\ServiceTimeAndPlaceFieldVisibility;
 use Drupal\paragraphs\ParagraphInterface;
 use Drupal\require_on_publish\Plugin\Validation\Constraint\RequireOnPublishValidator;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Validator\Constraint;
 
 /**
@@ -19,11 +25,55 @@ use Symfony\Component\Validator\Constraint;
 final class ServiceRequireOnPublishConstraintValidator extends RequireOnPublishValidator {
 
   /**
+   * Constructs a ServiceRequireOnPublishConstraintValidator object.
+   *
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
+   *   The module handler.
+   * @param \Symfony\Component\HttpFoundation\RequestStack $request_stack
+   *   The request stack.
+   * @param \Drupal\Core\Messenger\MessengerInterface $messenger
+   *   The messenger.
+   * @param \Drupal\content_moderation\ModerationInformationInterface|null $moderation_info
+   *   The moderation information service.
+   * @param \Drupal\Core\Entity\EntityDisplayRepositoryInterface|null $entityDisplayRepository
+   *   The entity display repository.
+   */
+  public function __construct(
+    ModuleHandlerInterface $module_handler,
+    RequestStack $request_stack,
+    MessengerInterface $messenger,
+    ?ModerationInformationInterface $moderation_info = NULL,
+    protected ?EntityDisplayRepositoryInterface $entityDisplayRepository = NULL,
+  ) {
+    parent::__construct($module_handler, $request_stack, $messenger, $moderation_info);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container): static {
+    return new static(
+      $container->get('module_handler'),
+      $container->get('request_stack'),
+      $container->get('messenger'),
+      $container->has('content_moderation.moderation_information')
+        ? $container->get('content_moderation.moderation_information')
+        : NULL,
+      $container->get('entity_display.repository'),
+    );
+  }
+
+  /**
    * Holds a list of additional states indicating readiness for publishing.
    */
   protected const ADDITIONAL_PUBLISHED_STATE_IDS = [
     'ready_to_publish',
   ];
+
+  /**
+   * The field type of telephone numbers with a title.
+   */
+  protected const TELEPHONE_WITH_TITLE_FIELD_TYPE = 'hel_tpm_telephone_with_title';
 
   /**
    * Service fields that are not required in ready to publish state.
@@ -84,12 +134,19 @@ final class ServiceRequireOnPublishConstraintValidator extends RequireOnPublishV
 
     // The parent treats FALSE booleans as empty, but with radios (e.g.
     // field_free_service: "free" = 0, "has costs" = 1) FALSE is a selected
-    // value. A boolean is empty only when no value has been selected.
-    if ($items->getFieldDefinition()->getType() === 'boolean' && !$items->isEmpty()) {
+    // value. A boolean edited with radios is empty only when no value has
+    // been selected. An unchecked single checkbox is still empty.
+    if ($items->getFieldDefinition()->getType() === 'boolean'
+      && !$items->isEmpty()
+      && $this->isEditedWithRadios($items)) {
       return;
     }
 
     parent::validateField($items, $is_published, $constraint);
+
+    if ($is_published) {
+      $this->validateTelephoneTitles($items, $items->getFieldDefinition()->getName(), $constraint);
+    }
   }
 
   /**
@@ -98,6 +155,15 @@ final class ServiceRequireOnPublishConstraintValidator extends RequireOnPublishV
    * Same as the parent implementation, but skips paragraph fields that are
    * hidden by the paragraph's own values, e.g. the service_time_and_place
    * fields not shown for the selected service channel or date selection.
+   *
+   * The violations are added at a property path of the reference field, e.g.
+   * "field_service_time_and_location.0.entity.field_service_location". The
+   * parent's "field[0].subfield" path is not a field name, so the form would
+   * show the message as an entity level error without highlighting the field.
+   * This matters for new hosts: their paragraphs have no parent yet, so they
+   * are validated only through the host.
+   *
+   * @see \Drupal\hel_tpm_service_dates\Plugin\Field\FieldWidget\ServiceTimeAndPlaceWidgetWidget::errorElement()
    */
   protected function validateParagraphReferenceField(FieldItemListInterface $items, bool $is_published, Constraint $constraint): void {
     $field_name = $items->getFieldDefinition()->getName();
@@ -132,11 +198,70 @@ final class ServiceRequireOnPublishConstraintValidator extends RequireOnPublishV
         if ($empty && $definition->getThirdPartySetting('require_on_publish', 'require_on_publish', FALSE)) {
           $this->context
             ->buildViolation($constraint->message, ['@field_label' => $label])
-            ->atPath("{$field_name}[$delta].$subname")
+            ->atPath("$field_name.$delta.entity.$subname")
             ->addViolation();
+          continue;
         }
+
+        $this->validateTelephoneTitles($subfield, "$field_name.$delta.entity.$subname", $constraint);
       }
     }
+  }
+
+  /**
+   * Requires the titles of a telephone with title field on publish.
+   *
+   * A require on publish telephone with title field may be saved without a
+   * title in an unpublished state. On publish every number needs a title.
+   *
+   * @param \Drupal\Core\Field\FieldItemListInterface $items
+   *   The field items.
+   * @param string $path
+   *   The property path of the field.
+   * @param \Symfony\Component\Validator\Constraint $constraint
+   *   The constraint.
+   *
+   * @see \Drupal\hel_tpm_general\Plugin\Field\FieldType\TelephoneWithTitleItem::isTitleAlwaysRequired()
+   */
+  protected function validateTelephoneTitles(FieldItemListInterface $items, string $path, Constraint $constraint): void {
+    $definition = $items->getFieldDefinition();
+    if ($definition->getType() !== self::TELEPHONE_WITH_TITLE_FIELD_TYPE
+      || !$definition instanceof FieldConfigInterface
+      || !$definition->getThirdPartySetting('require_on_publish', 'require_on_publish', FALSE)
+      || !$definition->getSetting('title_required')) {
+      return;
+    }
+
+    $title_label = $definition->getSetting('title_label') ?: $this->t('Title');
+    foreach ($items as $delta => $item) {
+      if (trim((string) $item->value) === '' || trim((string) $item->title) !== '') {
+        continue;
+      }
+      $this->context
+        ->buildViolation($constraint->message, ['@field_label' => $title_label])
+        ->atPath("$path.$delta.title")
+        ->addViolation();
+    }
+  }
+
+  /**
+   * Checks whether the field is edited with radios on the default form.
+   *
+   * @param \Drupal\Core\Field\FieldItemListInterface $items
+   *   The field items.
+   *
+   * @return bool
+   *   TRUE if the field uses the options_buttons widget.
+   */
+  protected function isEditedWithRadios(FieldItemListInterface $items): bool {
+    if (!$this->entityDisplayRepository) {
+      return FALSE;
+    }
+    $entity = $items->getEntity();
+    $component = $this->entityDisplayRepository
+      ->getFormDisplay($entity->getEntityTypeId(), $entity->bundle())
+      ->getComponent($items->getFieldDefinition()->getName());
+    return ($component['type'] ?? NULL) === 'options_buttons';
   }
 
   /**

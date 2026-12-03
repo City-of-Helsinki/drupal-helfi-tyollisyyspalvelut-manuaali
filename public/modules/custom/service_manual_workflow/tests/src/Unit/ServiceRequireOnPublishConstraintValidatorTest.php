@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\service_manual_workflow\Unit;
 
+use Drupal\Core\Entity\Display\EntityFormDisplayInterface;
+use Drupal\Core\Entity\EntityDisplayRepositoryInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Field\FieldConfigInterface;
 use Drupal\Core\Field\FieldItemList;
@@ -89,7 +91,7 @@ final class ServiceRequireOnPublishConstraintValidatorTest extends UnitTestCase 
 
     $builder = $this->createMock(ConstraintViolationBuilderInterface::class);
     $builder->expects($this->once())->method('atPath')
-      ->with('field_service_time_and_location[0].field_service_location')->willReturnSelf();
+      ->with('field_service_time_and_location.0.entity.field_service_location')->willReturnSelf();
     $builder->expects($this->once())->method('addViolation');
     $context = $this->createMock(ExecutionContextInterface::class);
     $context->expects($this->once())->method('buildViolation')->willReturn($builder);
@@ -99,9 +101,11 @@ final class ServiceRequireOnPublishConstraintValidatorTest extends UnitTestCase 
 
   /**
    * Tests that a FALSE boolean (e.g. "free service" radio) is not empty.
+   *
+   * An unchecked single checkbox is still empty.
    */
   #[DataProvider('providerBooleanField')]
-  public function testBooleanField(?int $value, bool $violation): void {
+  public function testBooleanField(?int $value, string $widget, bool $violation): void {
     $definition = $this->createMock(FieldConfigInterface::class);
     $definition->method('getType')->willReturn('boolean');
     $definition->method('getName')->willReturn('field_free_service');
@@ -119,6 +123,7 @@ final class ServiceRequireOnPublishConstraintValidatorTest extends UnitTestCase 
     $items->method('getFieldDefinition')->willReturn($definition);
     $node = $this->createMock(NodeInterface::class);
     $node->method('getEntityTypeId')->willReturn('node');
+    $node->method('bundle')->willReturn('service');
     $node->method('isPublished')->willReturn(TRUE);
     $node->method('getFields')->willReturn(['field_free_service' => $items]);
     $items->method('getEntity')->willReturn($node);
@@ -134,7 +139,12 @@ final class ServiceRequireOnPublishConstraintValidatorTest extends UnitTestCase 
       $context->expects($this->never())->method('buildViolation');
     }
 
-    $this->createValidator($context)->validate($node, new ServiceRequireOnPublishConstraint());
+    $form_display = $this->createMock(EntityFormDisplayInterface::class);
+    $form_display->method('getComponent')->with('field_free_service')->willReturn(['type' => $widget]);
+    $display_repository = $this->createMock(EntityDisplayRepositoryInterface::class);
+    $display_repository->method('getFormDisplay')->with('node', 'service')->willReturn($form_display);
+
+    $this->createValidator($context, $display_repository)->validate($node, new ServiceRequireOnPublishConstraint());
   }
 
   /**
@@ -142,9 +152,11 @@ final class ServiceRequireOnPublishConstraintValidatorTest extends UnitTestCase 
    */
   public static function providerBooleanField(): array {
     return [
-      'free service selected' => [0, FALSE],
-      'has costs selected' => [1, FALSE],
-      'nothing selected' => [NULL, TRUE],
+      'radios: free service selected' => [0, 'options_buttons', FALSE],
+      'radios: has costs selected' => [1, 'options_buttons', FALSE],
+      'radios: nothing selected' => [NULL, 'options_buttons', TRUE],
+      'checkbox: unchecked' => [0, 'boolean_checkbox', TRUE],
+      'checkbox: checked' => [1, 'boolean_checkbox', FALSE],
     ];
   }
 
@@ -205,6 +217,89 @@ final class ServiceRequireOnPublishConstraintValidatorTest extends UnitTestCase 
   }
 
   /**
+   * Tests that telephone titles are required only on publish.
+   *
+   * The title of a require on publish telephone with title field is required
+   * only when publishing, so a number without a title can be saved as draft.
+   */
+  #[DataProvider('providerTelephoneTitle')]
+  public function testTelephoneTitle(bool $published, string $value, string $title, bool $violation): void {
+    $phone_definition = $this->createMock(FieldConfigInterface::class);
+    $phone_definition->method('getType')->willReturn('hel_tpm_telephone_with_title');
+    $phone_definition->method('getName')->willReturn('field_phone_service_number');
+    $phone_definition->method('getLabel')->willReturn('Phone number');
+    $phone_definition->method('getSettings')->willReturn([]);
+    $phone_definition->method('getSetting')->willReturnMap([
+      ['title_required', TRUE],
+      ['title_label', 'Phone service name'],
+    ]);
+    $phone_definition->method('getThirdPartySetting')->willReturnMap([
+      ['require_on_publish', 'require_on_publish', FALSE, TRUE],
+      ['require_on_publish', 'warn_on_empty', FALSE, FALSE],
+    ]);
+    $phone_items = $this->createMock(FieldItemList::class);
+    $phone_items->method('getFieldDefinition')->willReturn($phone_definition);
+    $phone_items->method('isEmpty')->willReturn(FALSE);
+    $phone_items->method('getIterator')->willReturn(new \ArrayIterator([
+      (object) ['value' => $value, 'title' => $title],
+    ]));
+
+    $paragraph = $this->createMock(Paragraph::class);
+    $paragraph->method('getEntityTypeId')->willReturn('paragraph');
+    $paragraph->method('bundle')->willReturn('service_time_and_place');
+    $paragraph->method('getParentEntity')->willReturn(NULL);
+    $paragraph->method('hasField')->willReturn(TRUE);
+    $paragraph->method('get')->willReturnMap([
+      ['field_service_channel', $this->createValueList('telephone_service')],
+      ['field_date_selection', $this->createValueList(NULL)],
+    ]);
+    $paragraph->method('getFields')->willReturn(['field_phone_service_number' => $phone_items]);
+    $phone_items->method('getEntity')->willReturn($paragraph);
+
+    $definition = $this->createMock(FieldConfigInterface::class);
+    $definition->method('getType')->willReturn('entity_reference_revisions');
+    $definition->method('getSetting')->with('target_type')->willReturn('paragraph');
+    $definition->method('getName')->willReturn('field_service_time_and_location');
+    $items = $this->createMock(FieldItemList::class);
+    $items->method('getFieldDefinition')->willReturn($definition);
+    $items->method('getIterator')->willReturn(new \ArrayIterator([
+      (object) ['entity' => $paragraph],
+    ]));
+    $node = $this->createMock(NodeInterface::class);
+    $node->method('getEntityTypeId')->willReturn('node');
+    $node->method('isPublished')->willReturn($published);
+    $node->method('getFields')->willReturn(['field_service_time_and_location' => $items]);
+
+    $context = $this->createMock(ExecutionContextInterface::class);
+    if ($violation) {
+      $builder = $this->createMock(ConstraintViolationBuilderInterface::class);
+      $builder->expects($this->once())->method('atPath')
+        ->with('field_service_time_and_location.0.entity.field_phone_service_number.0.title')->willReturnSelf();
+      $builder->expects($this->once())->method('addViolation');
+      $context->expects($this->once())->method('buildViolation')
+        ->with($this->anything(), ['@field_label' => 'Phone service name'])
+        ->willReturn($builder);
+    }
+    else {
+      $context->expects($this->never())->method('buildViolation');
+    }
+
+    $this->createValidator($context)->validate($node, new ServiceRequireOnPublishConstraint());
+  }
+
+  /**
+   * Data provider for testTelephoneTitle().
+   */
+  public static function providerTelephoneTitle(): array {
+    return [
+      'draft, number without title' => [FALSE, '+358 40 123 4567', '', FALSE],
+      'publish, number without title' => [TRUE, '+358 40 123 4567', '', TRUE],
+      'publish, number with title' => [TRUE, '+358 40 123 4567', 'Helpline', FALSE],
+      'publish, title without number' => [TRUE, '', 'Helpline', FALSE],
+    ];
+  }
+
+  /**
    * Creates a field item list returning the given value.
    */
   private function createValueList(?string $value): FieldItemList {
@@ -257,7 +352,7 @@ final class ServiceRequireOnPublishConstraintValidatorTest extends UnitTestCase 
     if ($published) {
       $builder = $this->createMock(ConstraintViolationBuilderInterface::class);
       $builder->expects($this->once())->method('atPath')
-        ->with('field_paragraphs[0].field_text')->willReturnSelf();
+        ->with('field_paragraphs.0.entity.field_text')->willReturnSelf();
       $builder->expects($this->once())->method('addViolation');
       $context->expects($this->once())->method('buildViolation')->willReturn($builder);
     }
@@ -296,13 +391,15 @@ final class ServiceRequireOnPublishConstraintValidatorTest extends UnitTestCase 
   /**
    * Creates the validator with paragraph support enabled.
    */
-  private function createValidator(ExecutionContextInterface $context): ServiceRequireOnPublishConstraintValidator {
+  private function createValidator(ExecutionContextInterface $context, ?EntityDisplayRepositoryInterface $display_repository = NULL): ServiceRequireOnPublishConstraintValidator {
     $module_handler = $this->createMock(ModuleHandlerInterface::class);
     $module_handler->method('moduleExists')->with('paragraphs')->willReturn(TRUE);
     $validator = new ServiceRequireOnPublishConstraintValidator(
       $module_handler,
       new RequestStack(),
       $this->createMock(MessengerInterface::class),
+      NULL,
+      $display_repository,
     );
     $validator->initialize($context);
 

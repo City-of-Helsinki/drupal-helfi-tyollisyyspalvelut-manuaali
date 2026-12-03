@@ -242,6 +242,15 @@ function hel_tpm_forms_time_and_location_form_helper(&$form, FormStateInterface 
           $subform[$field_name]['widget'],
           $definition->getFieldStorageDefinition()->getMainPropertyName(),
         );
+        // Every telephone number needs a title on publish, see
+        // ServiceRequireOnPublishConstraintValidator::validateTelephoneTitles().
+        if ($definition->getType() === 'hel_tpm_telephone_with_title' && $definition->getSetting('title_required')) {
+          foreach (Element::children($subform[$field_name]['widget']) as $delta) {
+            if (isset($subform[$field_name]['widget'][$delta]['title'])) {
+              $subform[$field_name]['widget'][$delta]['title']['#required_on_publish'] = TRUE;
+            }
+          }
+        }
         $form['#attached']['library'][] = 'require_on_publish/require_on_publish';
       }
     }
