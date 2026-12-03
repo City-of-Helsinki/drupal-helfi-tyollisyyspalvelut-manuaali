@@ -5,6 +5,8 @@ trigger:
   branches:
     include:
       - develop
+      - PLATTA-7612-TMP
+      # FIXME
   paths:
     include:
     - 'docker/solr/*'
@@ -30,6 +32,8 @@ resources:
       type: git
       # Azure DevOps project/repository
       name: tyollisyysptv/tyollisyysptv-pipelines
+      # FIXME
+      ref: refs/heads/PLATTA-7612-TMP
 
 extends:
   # Filename in Azure DevOps Repository
