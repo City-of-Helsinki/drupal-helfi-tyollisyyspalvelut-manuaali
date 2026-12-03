@@ -10,6 +10,7 @@ trigger:
   paths:
     include:
     - 'docker/solr/*'
+    - 'pipelines/solr-drupal-dev.yml'
 
 # Pull request (PR) triggers cause a pipeline to run whenever a pull request is
 # opened with one of the specified target branches, or when updates are made to
@@ -33,7 +34,7 @@ resources:
       # Azure DevOps project/repository
       name: tyollisyysptv/tyollisyysptv-pipelines
       # FIXME
-      ref: refs/heads/PLATTA-7612-TMP
+      ref: refs/heads/PLATTA-7612-tyollisyysptv-pipeline-refactor
 
 extends:
   # Filename in Azure DevOps Repository
