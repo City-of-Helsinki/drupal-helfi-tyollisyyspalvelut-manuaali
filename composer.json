@@ -391,7 +391,8 @@
                 "Add missing config schema for id_replacement_stored setting": "patches/block_class-missing-schema-id-replacement-stored.patch"
             },
             "drupal/flag_lists": {
-                "Fix PHP 8.4 implicit nullable parameter deprecation in flag_lists_flag_action_access() (https://www.drupal.org/project/flag_lists/issues/3611121)": "https://www.drupal.org/files/issues/2026-07-15/flag-lists-explicit-nullable-flaggable_0.patch"
+                "Fix PHP 8.4 implicit nullable parameter deprecation in flag_lists_flag_action_access() (https://www.drupal.org/project/flag_lists/issues/3611121)": "https://www.drupal.org/files/issues/2026-07-15/flag-lists-explicit-nullable-flaggable_0.patch",
+                "Fix PHP 8.4 implicit nullable parameter deprecation in AJAXactionLink::getAsFlagLink() (not covered by https://www.drupal.org/project/flag_lists/issues/3611121)": "patches/flag_lists-ajaxactionlink-explicit-nullable-view-mode.patch"
             },
             "drupal/message_ui": {
                 "Fix PHP 8.4 implicit nullable parameter deprecation in SaveMessage::access() (https://www.drupal.org/project/message_ui/issues/3611122)": "https://www.drupal.org/files/issues/2026-07-15/message-ui-explicit-nullable-account.patch"
