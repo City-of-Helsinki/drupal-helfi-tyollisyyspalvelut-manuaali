@@ -21,6 +21,10 @@ $settings['file_scan_ignore_directories'] = [
 
 $settings['config_sync_directory'] = '../config/sync';
 
+// Disable html5 validation.
+// https://www.drupal.org/node/3537128
+$settings['enable_html5_validation'] = FALSE;
+
 if (getenv('SYSTEM_SITE_FRONT')) {
   $config['system.site']['page']['front'] = getenv('SYSTEM_SITE_FRONT');
 }
