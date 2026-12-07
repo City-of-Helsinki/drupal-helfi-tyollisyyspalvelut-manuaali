@@ -5,3 +5,38 @@
 .js .hel-tpm-location-accessibility[data-location-accessibility-pending] {
   display: none;
 }
+
+/**
+ * Loading message shown while the location information is fetched. The box
+ * itself is styled by the theme's .infobox, like the loaded content.
+ * The spin is slowed down, not stopped, for reduced motion, so it still
+ * shows that something is happening.
+ */
+.hel-tpm-location-accessibility__loading-box {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.hel-tpm-location-accessibility__spinner {
+  flex: none;
+  box-sizing: border-box;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: hel-tpm-location-accessibility-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hel-tpm-location-accessibility__spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+@keyframes hel-tpm-location-accessibility-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

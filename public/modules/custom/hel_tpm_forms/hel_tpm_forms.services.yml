@@ -1,0 +1,10 @@
+services:
+  Drupal\hel_tpm_forms\LocationAccessibilityBuilder:
+    autowire: true
+
+  # Route requirement "_hel_tpm_forms_service_editor_access". The group
+  # membership loader is optional: hel_tpm_forms doesn't depend on group.
+  Drupal\hel_tpm_forms\Access\ServiceEditorAccessCheck:
+    arguments: ['@?group.membership_loader']
+    tags:
+      - { name: access_check, applies_to: _hel_tpm_forms_service_editor_access }
