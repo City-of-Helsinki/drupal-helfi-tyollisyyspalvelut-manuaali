@@ -16,12 +16,11 @@ show_close_button: false
 deletable_cookie_domains: {  }
 exclude_urls: {  }
 disable_urls:
-  - \/admin
-  - '\/admin\/\*'
-  - \/batch
-  - '\/node\/add\*'
-  - '\/node\/\*\/\*'
-  - '\/user\/\*\/\*'
+  - '^(\/(en|sv))?\/admin(\/|\?|$)'
+  - '^(\/(en|sv))?\/batch(\/|\?|$)'
+  - '^(\/(en|sv))?\/node\/add(\/|\?|$)'
+  - '^(\/(en|sv))?\/node\/[0-9]+\/'
+  - '^(\/(en|sv))?\/user\/[0-9]+\/'
 styles:
   - wide
 process_descriptions: false
