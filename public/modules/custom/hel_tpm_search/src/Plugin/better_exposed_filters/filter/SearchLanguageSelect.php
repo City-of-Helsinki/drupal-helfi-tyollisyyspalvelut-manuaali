@@ -112,7 +112,7 @@ class SearchLanguageSelect extends RadioButtons implements ContainerFactoryPlugi
     $handler = &$this->handler;
     $user_input = $form_state->getUserInput();
     $current_value = $this->languageManager->getCurrentLanguage()->getId();
-    if (!empty($user_input) && !empty($user_input[$field_id])) {
+    if (!empty($user_input[$field_id]) && is_string($user_input[$field_id])) {
       $current_value = $user_input[$field_id];
     }
     if (empty($this->languageMap[$current_value])) {
@@ -135,7 +135,8 @@ class SearchLanguageSelect extends RadioButtons implements ContainerFactoryPlugi
    * Sorts the given options array based on available languages.
    *
    * This method reorders the options array to match the language codes
-   * retrieved from the language manager.
+   * retrieved from the language manager. Options that are not site languages
+   * are dropped, and site languages without an option are left out.
    *
    * @param array &$options
    *   The array of options to be sorted, passed by reference.
@@ -146,10 +147,13 @@ class SearchLanguageSelect extends RadioButtons implements ContainerFactoryPlugi
    */
   protected function sortOptions(&$options) {
     $languages = $this->languageManager->getLanguages();
-    foreach ($languages as $langcode => $language) {
-      $languages[$langcode] = $options[$langcode];
+    $sorted = [];
+    foreach (array_keys($languages) as $langcode) {
+      if (isset($options[$langcode])) {
+        $sorted[$langcode] = $options[$langcode];
+      }
     }
-    $options = $languages;
+    $options = $sorted;
   }
 
   /**
@@ -167,7 +171,7 @@ class SearchLanguageSelect extends RadioButtons implements ContainerFactoryPlugi
     $langcode = Html::escape($result->getDisplayValue());
     $current_language = $this->languageManager->getCurrentLanguage()->getId();
 
-    $lang = $this->languageMap[$current_language][$langcode];
+    $lang = $this->languageMap[$current_language][$langcode] ?? NULL;
 
     if (empty($lang)) {
       return '';
