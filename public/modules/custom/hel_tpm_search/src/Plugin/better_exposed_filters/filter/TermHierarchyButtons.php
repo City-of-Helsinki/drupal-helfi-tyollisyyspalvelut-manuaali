@@ -122,7 +122,7 @@ class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryP
     $form[$field_id . '_button_select'] = [
       '#type' => 'container',
       '#attributes' => [
-        'parent_field' => $form[$field_id]['#multiple'] === TRUE ? sprintf('%s[]', $field_id) : $field_id,
+        'parent_field' => !empty($form[$field_id]['#multiple']) ? sprintf('%s[]', $field_id) : $field_id,
         'id' => sprintf('%s_select_buttons', $field_id),
         'class' => ['term-hierarchy-buttons'],
       ],
@@ -174,6 +174,10 @@ class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryP
     $options = $field['#options'];
 
     foreach ($options as $option) {
+      // Plain string options, like "- Any -", are not terms.
+      if (!is_object($option) || empty($option->option)) {
+        continue;
+      }
       $tid = array_keys($option->option);
       $optionTids[$tid[0]] = $tid[0];
     }
