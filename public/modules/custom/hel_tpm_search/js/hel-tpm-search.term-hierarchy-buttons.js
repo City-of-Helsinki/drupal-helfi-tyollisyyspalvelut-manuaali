@@ -1,8 +1,8 @@
 (function ($, Drupal, drupalSettings) {
-  Drupal.behaviors.helTpmSearchTaxonomyHierarchySelect = {
+  Drupal.behaviors.helTpmSearchTermHierarchyButtons = {
     attach: function (context, settings) {
       let selectorElement = $('.term-hierarchy-buttons');
-      let parentField = $('select[name="' + selectorElement.attr('parent_field') + '"');
+      let parentField = $('select[name="' + selectorElement.attr('parent_field') + '"]');
       let form = parentField.closest('form');
       let button = $('.hierarchy-select-button', selectorElement);
       let buttonWrapper = form.find('.term-hierarchy-buttons');
@@ -60,7 +60,8 @@
           values.push(parentTid);
         }
 
-        if ($.inArray(tid, parentFieldValue) === 0) {
+        // Clicking a selected term deselects it (and its children).
+        if ($.inArray(tid, parentFieldValue) !== -1) {
           if (parentTid === undefined) {
             values = [];
           }
@@ -102,9 +103,7 @@
         $('.term-hierarchy-child-group').each(function () {
           $(this).addClass('hidden');
         })
-        console.log(values);
         values.forEach(function (value, i) {
-          console.log(value);
           $('[data-group-parent-tid="' + value + '"]', buttonWrapper).removeClass('hidden');
         })
       }
