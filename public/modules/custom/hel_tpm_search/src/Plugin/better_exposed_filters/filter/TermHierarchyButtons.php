@@ -166,6 +166,8 @@ class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryP
         '#type' => 'container',
         '#attributes' => [
           'class' => ['term-hierarchy-button-group', 'term-hierarchy-parent-group'],
+          'role' => 'group',
+          'aria-label' => $this->getExposedLabel(),
         ],
       ],
     ];
@@ -220,6 +222,8 @@ class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryP
               'hidden',
             ],
             'data-group-parent-tid' => $row['parent_id'],
+            'role' => 'group',
+            'aria-label' => $btnGroup[$row['parent_id']]['label'] ?? '',
           ],
         ];
       }
@@ -246,12 +250,14 @@ class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryP
   private function createButtonElement($term_id, $field_id, $row) {
     $element = [
       '#type' => 'html_tag',
-      '#tag' => 'div',
+      '#tag' => 'button',
       '#value' => $row['label'],
       '#attributes' => [
+        'type' => 'button',
         'id' => sprintf('btn-%s-%s', $field_id, $term_id),
         'class' => ['hierarchy-select-button', 'hierarchy-child-button'],
         'data-term-id' => $term_id,
+        'aria-pressed' => 'false',
       ],
     ];
     if (!empty($row['parent_id'])) {
@@ -259,6 +265,19 @@ class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryP
       $element['#attributes']['class'][] = 'child-button';
     }
     return $element;
+  }
+
+  /**
+   * Gets the label of the exposed filter.
+   *
+   * @return string
+   *   The label.
+   */
+  private function getExposedLabel(): string {
+    /** @var \Drupal\views\Plugin\views\filter\FilterPluginBase $filter */
+    $filter = $this->handler;
+    $info = $filter->options['is_grouped'] ? $filter->options['group_info'] : $filter->options['expose'];
+    return (string) ($info['label'] ?? '');
   }
 
   /**

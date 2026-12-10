@@ -98,6 +98,29 @@ final class TermHierarchyButtonsTest extends KernelTestBase {
   }
 
   /**
+   * Tests that the buttons can be used with a keyboard and screen reader.
+   */
+  public function testButtonsAreAccessible(): void {
+    $parent = $this->createTerm($this->vocabulary, ['name' => 'Parent']);
+    $child = $this->createTerm($this->vocabulary, ['name' => 'Child', 'parent' => $parent->id()]);
+
+    $form = $this->alterForm($this->multipleSelect([$parent, $child]));
+    $buttons = $form['field_service_set_button_select']['buttons'];
+
+    foreach ([$buttons['parent_tids'][$parent->id()], $buttons['parent-group-' . $parent->id()][$child->id()]] as $button) {
+      $this->assertSame('button', $button['#tag']);
+      $this->assertSame('button', $button['#attributes']['type']);
+      $this->assertSame('false', $button['#attributes']['aria-pressed']);
+    }
+
+    $this->assertSame('group', $buttons['parent_tids']['#attributes']['role']);
+    $this->assertSame('Service set', $buttons['parent_tids']['#attributes']['aria-label']);
+    $child_group = $buttons['parent-group-' . $parent->id()];
+    $this->assertSame('group', $child_group['#attributes']['role']);
+    $this->assertSame('Parent', $child_group['#attributes']['aria-label']);
+  }
+
+  /**
    * Tests the hidden select the buttons write their value to.
    */
   public function testSelectIsHiddenAndLinkedToButtons(): void {

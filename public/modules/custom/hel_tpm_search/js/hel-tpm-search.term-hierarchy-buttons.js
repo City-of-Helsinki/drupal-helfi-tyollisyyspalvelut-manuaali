@@ -84,13 +84,17 @@
        * @return {void} This function does not return a value.
        */
       function toggleHighlight(values) {
-        $('.hierarchy-select-button', buttonWrapper).removeClass('highlight');
+        $('.hierarchy-select-button', buttonWrapper)
+          .removeClass('highlight')
+          .attr('aria-pressed', 'false');
 
         if (values.length === 0) {
           return;
         }
         values.forEach(function (value, i) {
-          $('[data-term-id="' + value + '"]', buttonWrapper).addClass('highlight');
+          $('[data-term-id="' + value + '"]', buttonWrapper)
+            .addClass('highlight')
+            .attr('aria-pressed', 'true');
         })
       }
 
