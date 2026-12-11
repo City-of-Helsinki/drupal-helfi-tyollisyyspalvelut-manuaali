@@ -20,6 +20,11 @@ services:
     type: redis
   appserver:
     xdebug: true
+    # Node and Yarn for core's Nightwatch tests, which also need PHP.
+    build_as_root:
+      - curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+      - apt-get install -y nodejs
+      - corepack enable
     build:
       - "/app/vendor/bin/phpcs --config-set installed_paths /app/coder/vendor/drupal/coder/coder_sniffer"
       - "/app/vendor/bin/cghooks update"
@@ -39,6 +44,8 @@ services:
         TFA_KEY: ''
         FILE_PRIVATE_PATH: "/app/private"
         DRUSH_ALLOW_XDEBUG: 1
+        COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+        DOTENV_CONFIG_PATH: /app/.env
   chrome:
     type: compose
     services:
@@ -88,8 +95,17 @@ tooling:
     service: appserver
     description: Run Drupal 8 tests
     cmd:
-      - /app/vendor/bin/phpcs --standard=Drupal,DrupalPractice -n --report=full  public/modules/custom
+      - /app/vendor/bin/phpcs --standard=Drupal,DrupalPractice -n --report=full --ignore=node_modules,bower_components,vendor --extensions=php,module,inc,install,test,profile,theme,info,yml public/modules/custom
 #      - /app/vendor/bin/behat --config=/app/tests/behat-lando.yml
+  nightwatch:
+    service: appserver
+    description: Run Nightwatch tests, e.g. lando nightwatch --tag hel_tpm_search
+    dir: /app/public/core
+    # Core's test:nightwatch script, with the settings read from the project
+    # root .env (DOTENV_CONFIG_PATH) and tests/nightwatch/nightwatch.conf.js
+    # for a W3C browser session. dotenv-safe still checks that every variable
+    # of core's .env.example is set.
+    cmd: node -r dotenv/config -r dotenv-safe/config ./node_modules/.bin/nightwatch --config /app/tests/nightwatch/nightwatch.conf.js
   platform:
     service: appserver
     description: Run Platform CLI commands

@@ -8,33 +8,9 @@
         let form = buttonWrapper.closest('form');
         let parentField = form.find('select[name="' + buttonWrapper.attr('parent_field') + '"]');
 
-        $(window).on('load', function () {
-          initialize(parentField);
-        });
-
         $('.hierarchy-select-button', buttonWrapper).click(function () {
           handleButtonClick(this, parentField);
         });
-
-        /**
-         * Shows the selected values and submits the form once on page load.
-         *
-         * @param {jQuery} parentField - The hidden select of the filter.
-         * @return {void} Returns nothing.
-         */
-        function initialize(parentField) {
-          let initialValues = parentField.val();
-
-          if (!initialValues || initialValues.length <= 0) {
-            return;
-          }
-          toggleHighlight(initialValues);
-          toggleButtonGroups(initialValues);
-
-          once('initializeForm', form).forEach(function () {
-            form.find('.form-submit').click();
-          });
-        }
 
         /**
          * Selects or deselects the clicked term and submits the form.

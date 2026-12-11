@@ -1,0 +1,9 @@
+hel_tpm_search_js_test.filters:
+  path: '/hel-tpm-search-js-test'
+  defaults:
+    _controller: '\Drupal\hel_tpm_search_js_test\Controller\FilterTestController::page'
+    _title: 'Filter widget test'
+  requirements:
+    # Open on purpose: a test page for anonymous Nightwatch sessions, in a
+    # hidden test module that is only installed on test sites.
+    _access: 'TRUE'
