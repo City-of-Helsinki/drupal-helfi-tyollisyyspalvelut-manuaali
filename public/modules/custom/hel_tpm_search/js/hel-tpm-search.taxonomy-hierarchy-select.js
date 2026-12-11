@@ -88,7 +88,7 @@
        */
       function handleSecondLevelShowAll() {
         // Reset previous selection when clicking select all.
-        $('.hierarchy-select-buttons .nesting-level-1 .select-all').click(function() {
+        $('.hierarchy-select-buttons .nesting-level-1 .select-all').off().click(function() {
           let currentSelection = $(this).closest('.nesting-level-1').find('input:checked');
           if(!$(this).hasClass('highlight') && currentSelection.length > 0) {
             $(currentSelection).click();

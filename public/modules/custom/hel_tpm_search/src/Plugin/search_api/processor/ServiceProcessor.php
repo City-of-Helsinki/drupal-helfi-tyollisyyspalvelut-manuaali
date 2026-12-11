@@ -1,38 +1,58 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\hel_tpm_search\Plugin\search_api\processor;
 
-use Drupal\group\Entity\GroupRelationship;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\group\Entity\GroupInterface;
+use Drupal\group\Entity\Storage\GroupRelationshipStorageInterface;
+use Drupal\search_api\Attribute\SearchApiProcessor;
 use Drupal\search_api\Datasource\DatasourceInterface;
 use Drupal\search_api\Item\ItemInterface;
 use Drupal\search_api\Plugin\search_api\datasource\ContentEntity;
 use Drupal\search_api\Processor\ProcessorPluginBase;
 use Drupal\search_api\Processor\ProcessorProperty;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Custom search api processor.
- *
- * @SearchApiProcessor(
- *   id = "service_processor",
- *   label = @Translation("Service processor"),
- *   description = @Translation("Adds some service-related processing."),
- *   stages = {
- *     "add_properties" = 0,
- *   },
- *   locked = true,
- *   hidden = true,
- * )
+ * Adds the group priority boost of services to the search index.
  */
+#[SearchApiProcessor(
+  id: 'service_processor',
+  label: new TranslatableMarkup('Service processor'),
+  description: new TranslatableMarkup('Adds some service-related processing.'),
+  stages: [
+    'add_properties' => 0,
+  ],
+  locked: TRUE,
+  hidden: TRUE,
+)]
 class ServiceProcessor extends ProcessorPluginBase {
+
+  /**
+   * The entity type manager.
+   */
+  protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
    * {@inheritdoc}
    */
-  public function getPropertyDefinitions(?DatasourceInterface $datasource = NULL) {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
+    $processor = parent::create($container, $configuration, $plugin_id, $plugin_definition);
+    $processor->entityTypeManager = $container->get('entity_type.manager');
+    return $processor;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getPropertyDefinitions(?DatasourceInterface $datasource = NULL): array {
     $properties = [];
 
     /** @var \Drupal\search_api\Plugin\search_api\datasource\ContentEntity $datasource */
-    if ($datasource instanceof ContentEntity && $datasource->getEntityTypeId() == 'node') {
+    if ($datasource instanceof ContentEntity && $datasource->getEntityTypeId() === 'node') {
       $definition = [
         'label' => $this->t('HEL TPM group priority boost'),
         'description' => $this->t('Is the node boosted by the group'),
@@ -48,22 +68,20 @@ class ServiceProcessor extends ProcessorPluginBase {
   /**
    * {@inheritdoc}
    */
-  public function addFieldValues(ItemInterface $item) {
+  public function addFieldValues(ItemInterface $item): void {
     $priority_item = FALSE;
 
     $entity = $item->getOriginalObject()->getValue();
 
-    // Load the group content related to this entity.
-    $group_content_array = GroupRelationship::loadByEntity($entity);
-
-    if (!empty($group_content_array)) {
-      /** @var \Drupal\group\Entity\GroupRelationshipInterface $group_content */
-      foreach ($group_content_array as $group_content) {
-        $group = $group_content->getGroup();
-        if ($group && $group->field_group_prioritise_in_search->value) {
-          $priority_item = TRUE;
-          break;
-        }
+    $storage = $this->entityTypeManager->getStorage('group_content');
+    assert($storage instanceof GroupRelationshipStorageInterface);
+    foreach ($storage->loadByEntity($entity) as $relationship) {
+      $group = $relationship->getGroup();
+      if ($group instanceof GroupInterface
+        && $group->hasField('field_group_prioritise_in_search')
+        && $group->get('field_group_prioritise_in_search')->value) {
+        $priority_item = TRUE;
+        break;
       }
     }
 

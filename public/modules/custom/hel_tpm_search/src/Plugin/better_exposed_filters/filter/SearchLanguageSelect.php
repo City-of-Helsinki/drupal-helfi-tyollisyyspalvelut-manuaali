@@ -1,41 +1,29 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\hel_tpm_search\Plugin\better_exposed_filters\filter;
 
 use Drupal\better_exposed_filters\Plugin\better_exposed_filters\filter\RadioButtons;
 use Drupal\Component\Utility\Html;
 use Drupal\Core\Config\ConfigFactoryInterface;
-use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\better_exposed_filters\Attribute\FiltersWidget;
 use Drupal\facets\Result\Result;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Search language select exposed filter widget.
- *
- * @BetterExposedFiltersFilterWidget(
- *   id = "search_language_select",
- *   label = @Translation("Language Select"),
- * )
  */
+#[FiltersWidget(
+  id: 'search_language_select',
+  title: new TranslatableMarkup('Language Select'),
+)]
 class SearchLanguageSelect extends RadioButtons implements ContainerFactoryPluginInterface {
-
-  /**
-   * The language manager service.
-   *
-   * @var \Drupal\Core\Language\LanguageManagerInterface
-   */
-  protected $languageManager;
-
-  /**
-   * Entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  private EntityTypeManagerInterface $entityTypeManager;
 
   /**
    * Mapping of languages and their translations.
@@ -57,12 +45,9 @@ class SearchLanguageSelect extends RadioButtons implements ContainerFactoryPlugi
     $plugin_definition,
     protected Request $request,
     protected ConfigFactoryInterface $configFactory,
-    EntityTypeManagerInterface $entityTypeManager,
-    LanguageManagerInterface $languageManager,
+    protected LanguageManagerInterface $languageManager,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition, $request, $configFactory);
-    $this->entityTypeManager = $entityTypeManager;
-    $this->languageManager = $languageManager;
   }
 
   /**
@@ -75,8 +60,7 @@ class SearchLanguageSelect extends RadioButtons implements ContainerFactoryPlugi
       $plugin_definition,
       $container->get('request_stack')->getCurrentRequest(),
       $container->get('config.factory'),
-      $container->get('entity_type.manager'),
-      $container->get('language_manager')
+      $container->get('language_manager'),
     );
   }
 
@@ -112,7 +96,7 @@ class SearchLanguageSelect extends RadioButtons implements ContainerFactoryPlugi
     $handler = &$this->handler;
     $user_input = $form_state->getUserInput();
     $current_value = $this->languageManager->getCurrentLanguage()->getId();
-    if (!empty($user_input) && !empty($user_input[$field_id])) {
+    if (!empty($user_input[$field_id]) && is_string($user_input[$field_id])) {
       $current_value = $user_input[$field_id];
     }
     if (empty($this->languageMap[$current_value])) {
@@ -135,7 +119,8 @@ class SearchLanguageSelect extends RadioButtons implements ContainerFactoryPlugi
    * Sorts the given options array based on available languages.
    *
    * This method reorders the options array to match the language codes
-   * retrieved from the language manager.
+   * retrieved from the language manager. Options that are not site languages
+   * are dropped, and site languages without an option are left out.
    *
    * @param array &$options
    *   The array of options to be sorted, passed by reference.
@@ -144,30 +129,33 @@ class SearchLanguageSelect extends RadioButtons implements ContainerFactoryPlugi
    *   This method does not return a value, as the options array is modified
    *   directly.
    */
-  protected function sortOptions(&$options) {
+  protected function sortOptions(array &$options): void {
     $languages = $this->languageManager->getLanguages();
-    foreach ($languages as $langcode => $language) {
-      $languages[$langcode] = $options[$langcode];
+    $sorted = [];
+    foreach (array_keys($languages) as $langcode) {
+      if (isset($options[$langcode])) {
+        $sorted[$langcode] = $options[$langcode];
+      }
     }
-    $options = $languages;
+    $options = $sorted;
   }
 
   /**
    * Formats the label for an option based on given result and selected value.
    *
-   * @param \Drupal\facets_result\Result $result
+   * @param \Drupal\facets\Result\Result $result
    *   The result object containing the raw value and count.
-   * @param mixed $selected_value
+   * @param string $selected_value
    *   The currently selected value to determine if the option is active.
    *
    * @return string
    *   The formatted option label as an HTML string.
    */
-  protected function formatOptionLabel(Result $result, $selected_value) {
+  protected function formatOptionLabel(Result $result, string $selected_value): string {
     $langcode = Html::escape($result->getDisplayValue());
     $current_language = $this->languageManager->getCurrentLanguage()->getId();
 
-    $lang = $this->languageMap[$current_language][$langcode];
+    $lang = $this->languageMap[$current_language][$langcode] ?? NULL;
 
     if (empty($lang)) {
       return '';
