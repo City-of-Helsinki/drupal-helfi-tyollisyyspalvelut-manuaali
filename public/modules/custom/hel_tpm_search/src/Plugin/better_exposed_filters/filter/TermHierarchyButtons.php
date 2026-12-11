@@ -129,7 +129,7 @@ class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryP
         'id' => sprintf('%s_select_buttons', $field_id),
         'class' => ['term-hierarchy-buttons'],
       ],
-      'buttons' => $this->createHierarchyButtons($form[$field_id], $field_id),
+      'buttons' => $this->createHierarchyButtons($form[$field_id], $field_id, $this->getSelectedTermIds($form_state, $field_id)),
     ];
 
     $form[$field_id]['#attributes']['class'][] = 'term-hierarchy-buttons-select';
@@ -155,12 +155,14 @@ class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryP
    * @param string|int $field_id
    *   A unique identifier for the field that is used to assign attributes to
    *   the created buttons.
+   * @param string[] $selected
+   *   The IDs of the selected terms.
    *
    * @return array
    *   An array representing the hierarchy of buttons, or NULL if the field
    *   is not of type 'select'.
    */
-  private function createHierarchyButtons(array &$field, string $field_id): array {
+  private function createHierarchyButtons(array &$field, string $field_id, array $selected): array {
     if ($field['#type'] !== 'select') {
       return [];
     }
@@ -210,7 +212,7 @@ class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryP
     }
     foreach ($btnGroup as $tid => $row) {
       if (empty($row['parent_id'])) {
-        $element['parent_tids'][$tid] = $this->createButtonElement($tid, $field_id, $row);
+        $element['parent_tids'][$tid] = $this->createButtonElement($tid, $field_id, $row, $selected);
         continue;
       }
 
@@ -222,7 +224,6 @@ class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryP
             'class' => [
               'term-hierarchy-button-group',
               'term-hierarchy-child-group',
-              'hidden',
             ],
             'data-group-parent-tid' => $row['parent_id'],
             'role' => 'group',
@@ -230,10 +231,42 @@ class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryP
           ],
         ];
       }
-      $element[$parent_container][$tid] = $this->createButtonElement($tid, $field_id, $row);
+      $element[$parent_container][$tid] = $this->createButtonElement($tid, $field_id, $row, $selected);
     }
 
+    // Like the JS, show the child group of each selected term.
+    foreach ($element as $key => &$group) {
+      if (str_starts_with((string) $key, 'parent-group-')
+        && !in_array((string) $group['#attributes']['data-group-parent-tid'], $selected, TRUE)) {
+        $group['#attributes']['class'][] = 'hidden';
+      }
+    }
+    unset($group);
+
     return $element;
+  }
+
+  /**
+   * Gets the IDs of the selected terms from the submitted exposed input.
+   *
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The form state.
+   * @param string $field_id
+   *   The filter identifier.
+   *
+   * @return string[]
+   *   The selected term IDs.
+   */
+  private function getSelectedTermIds(FormStateInterface $form_state, string $field_id): array {
+    $input = $form_state->getUserInput()[$field_id] ?? [];
+    $values = is_array($input) ? $input : [$input];
+    $ids = [];
+    foreach ($values as $value) {
+      if ((is_string($value) || is_int($value)) && ctype_digit((string) $value)) {
+        $ids[] = (string) $value;
+      }
+    }
+    return $ids;
   }
 
   /**
@@ -246,11 +279,14 @@ class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryP
    * @param array $row
    *   The data array for the current term, which includes properties like
    *   'label' and optionally 'parent_id'.
+   * @param string[] $selected
+   *   The IDs of the selected terms.
    *
    * @return array
    *   A renderable array representing the button element.
    */
-  private function createButtonElement(int|string $term_id, string $field_id, array $row): array {
+  private function createButtonElement(int|string $term_id, string $field_id, array $row, array $selected): array {
+    $is_selected = in_array((string) $term_id, $selected, TRUE);
     $element = [
       '#type' => 'html_tag',
       '#tag' => 'button',
@@ -260,9 +296,12 @@ class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryP
         'id' => sprintf('btn-%s-%s', $field_id, $term_id),
         'class' => ['hierarchy-select-button', 'hierarchy-child-button'],
         'data-term-id' => $term_id,
-        'aria-pressed' => 'false',
+        'aria-pressed' => $is_selected ? 'true' : 'false',
       ],
     ];
+    if ($is_selected) {
+      $element['#attributes']['class'][] = 'highlight';
+    }
     if (!empty($row['parent_id'])) {
       $element['#attributes']['data-parent-tid'] = $row['parent_id'];
       $element['#attributes']['class'][] = 'child-button';

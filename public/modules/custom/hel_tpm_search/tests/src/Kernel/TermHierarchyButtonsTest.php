@@ -121,6 +121,48 @@ final class TermHierarchyButtonsTest extends KernelTestBase {
   }
 
   /**
+   * Tests that the submitted terms are shown as selected.
+   *
+   * Matches what the JS sets on click: the selected terms are highlighted
+   * and pressed, and the child group of a selected parent is shown.
+   */
+  public function testSubmittedTermsAreSelected(): void {
+    $parent_a = $this->createTerm($this->vocabulary, ['name' => 'A']);
+    $parent_b = $this->createTerm($this->vocabulary, ['name' => 'B']);
+    $child_a = $this->createTerm($this->vocabulary, ['name' => 'A child', 'parent' => $parent_a->id()]);
+    $child_b = $this->createTerm($this->vocabulary, ['name' => 'B child', 'parent' => $parent_b->id()]);
+    $field = $this->multipleSelect([$parent_a, $child_a, $parent_b, $child_b]);
+
+    $form = $this->alterForm($field, ['field_service_set' => [$child_a->id(), $parent_a->id()]]);
+    $buttons = $form['field_service_set_button_select']['buttons'];
+
+    $this->assertSelected($buttons['parent_tids'][$parent_a->id()]);
+    $this->assertSelected($buttons['parent-group-' . $parent_a->id()][$child_a->id()]);
+    $this->assertNotSelected($buttons['parent_tids'][$parent_b->id()]);
+    $this->assertNotSelected($buttons['parent-group-' . $parent_b->id()][$child_b->id()]);
+    $this->assertNotContains('hidden', $buttons['parent-group-' . $parent_a->id()]['#attributes']['class']);
+    $this->assertContains('hidden', $buttons['parent-group-' . $parent_b->id()]['#attributes']['class']);
+  }
+
+  /**
+   * Tests a single submitted value and values that are not options.
+   */
+  public function testSingleAndUnknownSubmittedValues(): void {
+    $parent = $this->createTerm($this->vocabulary, ['name' => 'Parent']);
+    $child = $this->createTerm($this->vocabulary, ['name' => 'Child', 'parent' => $parent->id()]);
+    $field = $this->multipleSelect([$parent, $child]);
+
+    $form = $this->alterForm($field, ['field_service_set' => $parent->id()]);
+    $this->assertSelected($form['field_service_set_button_select']['buttons']['parent_tids'][$parent->id()]);
+
+    foreach ([['999'], [['nested']], 'All', ''] as $input) {
+      $buttons = $this->alterForm($field, ['field_service_set' => $input])['field_service_set_button_select']['buttons'];
+      $this->assertNotSelected($buttons['parent_tids'][$parent->id()]);
+      $this->assertContains('hidden', $buttons['parent-group-' . $parent->id()]['#attributes']['class']);
+    }
+  }
+
+  /**
    * Tests the hidden select the buttons write their value to.
    */
   public function testSelectIsHiddenAndLinkedToButtons(): void {
@@ -227,11 +269,13 @@ final class TermHierarchyButtonsTest extends KernelTestBase {
    *
    * @param array $field
    *   The filter's form element.
+   * @param array $input
+   *   The submitted exposed input.
    *
    * @return array
    *   The altered form.
    */
-  private function alterForm(array $field): array {
+  private function alterForm(array $field, array $input = []): array {
     $handler = $this->createMock(FilterPluginBase::class);
     $handler->method('isAGroup')->willReturn(FALSE);
     $handler->method('isExposed')->willReturn(TRUE);
@@ -251,6 +295,7 @@ final class TermHierarchyButtonsTest extends KernelTestBase {
 
     $form = ['field_service_set' => $field];
     $form_state = new FormState();
+    $form_state->setUserInput($input);
     $widget->exposedFormAlter($form, $form_state);
     return $form;
   }
@@ -274,6 +319,28 @@ final class TermHierarchyButtonsTest extends KernelTestBase {
       }
     }
     return $buttons;
+  }
+
+  /**
+   * Asserts that a button is shown as selected.
+   *
+   * @param array $button
+   *   The button element.
+   */
+  private function assertSelected(array $button): void {
+    $this->assertContains('highlight', $button['#attributes']['class']);
+    $this->assertSame('true', $button['#attributes']['aria-pressed']);
+  }
+
+  /**
+   * Asserts that a button is shown as not selected.
+   *
+   * @param array $button
+   *   The button element.
+   */
+  private function assertNotSelected(array $button): void {
+    $this->assertNotContains('highlight', $button['#attributes']['class']);
+    $this->assertSame('false', $button['#attributes']['aria-pressed']);
   }
 
   /**
