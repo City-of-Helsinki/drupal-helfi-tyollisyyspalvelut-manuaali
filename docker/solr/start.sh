@@ -1,4 +1,6 @@
 #!/bin/bash
+set -e
 
-/opt/docker-solr/scripts/precreate-core dev /solr-conf
-/opt/docker-solr/scripts/solr-foreground
+# Since Solr 9 the image keeps its helper scripts on PATH (/opt/docker-solr is gone).
+precreate-core dev /solr-conf
+exec solr-foreground
