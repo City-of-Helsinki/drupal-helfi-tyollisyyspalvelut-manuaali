@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Drupal\Tests\hel_tpm_search\Unit;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
-use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormState;
 use Drupal\Core\Language\Language;
 use Drupal\Core\Language\LanguageManagerInterface;
@@ -146,7 +145,6 @@ final class SearchLanguageSelectTest extends UnitTestCase {
       [],
       new Request(),
       $this->createMock(ConfigFactoryInterface::class),
-      $this->createMock(EntityTypeManagerInterface::class),
       $language_manager,
     );
     $widget->setStringTranslation($this->getStringTranslationStub());

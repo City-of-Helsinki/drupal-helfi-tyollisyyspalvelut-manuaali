@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\hel_tpm_search\Unit;
 
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Tests\UnitTestCase;
+use Drupal\hel_tpm_search\Hook\SearchHooks;
 use Drupal\search_api\Plugin\views\query\SearchApiQuery;
 use Drupal\views\ViewExecutable;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -13,7 +16,7 @@ use PHPUnit\Framework\Attributes\Group;
 /**
  * Tests removing the "municipality irrelevant" condition from searches.
  *
- * @see hel_tpm_search_views_query_alter()
+ * @see \Drupal\hel_tpm_search\Hook\SearchHooks::viewsQueryAlter()
  */
 #[Group('hel_tpm_search')]
 final class MunicipalityIrrelevantQueryAlterTest extends UnitTestCase {
@@ -35,14 +38,6 @@ final class MunicipalityIrrelevantQueryAlterTest extends UnitTestCase {
       'type' => 'AND',
     ],
   ];
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function setUp(): void {
-    parent::setUp();
-    require_once __DIR__ . '/../../../hel_tpm_search.module';
-  }
 
   /**
    * Tests that the condition is removed when no municipality is selected.
@@ -113,7 +108,11 @@ final class MunicipalityIrrelevantQueryAlterTest extends UnitTestCase {
 
     };
 
-    hel_tpm_search_views_query_alter($view, $query);
+    $hooks = new SearchHooks(
+      $this->createMock(EntityTypeManagerInterface::class),
+      $this->createMock(LanguageManagerInterface::class),
+    );
+    $hooks->viewsQueryAlter($view, $query);
     return $query->getWhere();
   }
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\hel_tpm_search\Plugin\better_exposed_filters\filter;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
@@ -8,19 +10,20 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\better_exposed_filters\Attribute\FiltersWidget;
 use Drupal\better_exposed_filters\Plugin\better_exposed_filters\filter\FilterWidgetBase;
 use Drupal\selective_better_exposed_filters\Plugin\better_exposed_filters\filter\SelectiveFilterBase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Default widget implementation.
- *
- * @BetterExposedFiltersFilterWidget(
- *   id = "bef_term_hierarchy_buttons",
- *   label = @Translation("Term Hierarchy buttons"),
- * )
+ * Buttons for selecting a parent term and one of its child terms.
  */
+#[FiltersWidget(
+  id: 'bef_term_hierarchy_buttons',
+  title: new TranslatableMarkup('Term Hierarchy buttons'),
+)]
 class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryPluginInterface {
 
   /**
@@ -157,7 +160,7 @@ class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryP
    *   An array representing the hierarchy of buttons, or NULL if the field
    *   is not of type 'select'.
    */
-  private function createHierarchyButtons(array &$field, $field_id) : array {
+  private function createHierarchyButtons(array &$field, string $field_id): array {
     if ($field['#type'] !== 'select') {
       return [];
     }
@@ -247,7 +250,7 @@ class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryP
    * @return array
    *   A renderable array representing the button element.
    */
-  private function createButtonElement($term_id, $field_id, $row) {
+  private function createButtonElement(int|string $term_id, string $field_id, array $row): array {
     $element = [
       '#type' => 'html_tag',
       '#tag' => 'button',
@@ -286,10 +289,10 @@ class TermHierarchyButtons extends FilterWidgetBase implements ContainerFactoryP
    * @param \Drupal\Core\Entity\ContentEntityBase $entity
    *   The entity.
    *
-   * @return \Drupal\Core\StringTranslation\TranslatableMarkup|mixed|string|null
+   * @return string|\Stringable|null
    *   The label.
    */
-  private function getTranslatedLabel(ContentEntityBase $entity) {
+  private function getTranslatedLabel(ContentEntityBase $entity): string|\Stringable|null {
     $language = $this->languageManager->getCurrentLanguage()->getId();
     if ($entity->hasTranslation($language)) {
       $entity = $entity->getTranslation($language);

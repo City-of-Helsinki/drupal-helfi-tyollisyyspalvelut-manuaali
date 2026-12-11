@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\hel_tpm_search\Unit;
 
-use Drupal\Core\DependencyInjection\ContainerBuilder;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Language\Language;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Tests\UnitTestCase;
+use Drupal\hel_tpm_search\Hook\SearchHooks;
 use Drupal\views\ViewExecutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -15,24 +16,10 @@ use PHPUnit\Framework\Attributes\Group;
 /**
  * Tests that the service search defaults to the current language.
  *
- * @see hel_tpm_search_views_pre_build()
+ * @see \Drupal\hel_tpm_search\Hook\SearchHooks::viewsPreBuild()
  */
 #[Group('hel_tpm_search')]
 final class SearchLanguageDefaultTest extends UnitTestCase {
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function setUp(): void {
-    parent::setUp();
-    require_once __DIR__ . '/../../../hel_tpm_search.module';
-
-    $language_manager = $this->createMock(LanguageManagerInterface::class);
-    $language_manager->method('getCurrentLanguage')->willReturn(new Language(['id' => 'sv']));
-    $container = new ContainerBuilder();
-    $container->set('language_manager', $language_manager);
-    \Drupal::setContainer($container);
-  }
 
   /**
    * Tests that a missing language is set to the current language.
@@ -86,7 +73,10 @@ final class SearchLanguageDefaultTest extends UnitTestCase {
       $input = $new_input;
     });
 
-    hel_tpm_search_views_pre_build($view);
+    $language_manager = $this->createMock(LanguageManagerInterface::class);
+    $language_manager->method('getCurrentLanguage')->willReturn(new Language(['id' => 'sv']));
+    $hooks = new SearchHooks($this->createMock(EntityTypeManagerInterface::class), $language_manager);
+    $hooks->viewsPreBuild($view);
     return $input;
   }
 

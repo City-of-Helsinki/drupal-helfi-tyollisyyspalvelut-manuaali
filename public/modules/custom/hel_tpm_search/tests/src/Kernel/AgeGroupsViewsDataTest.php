@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 /**
  * Tests that the age groups filter is available for every search index.
  *
- * @see hel_tpm_search_views_data_alter()
+ * @see \Drupal\hel_tpm_search\Hook\SearchHooks::viewsDataAlter()
  */
 #[Group('hel_tpm_search')]
 #[RunTestsInSeparateProcesses]

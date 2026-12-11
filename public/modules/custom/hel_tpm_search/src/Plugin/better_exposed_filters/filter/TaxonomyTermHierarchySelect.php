@@ -1,19 +1,22 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\hel_tpm_search\Plugin\better_exposed_filters\filter;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\better_exposed_filters\Attribute\FiltersWidget;
 use Drupal\better_exposed_filters\Plugin\better_exposed_filters\filter\RadioButtons;
 use Drupal\selective_better_exposed_filters\Plugin\better_exposed_filters\filter\SelectiveFilterBase;
 
 /**
- * Default widget implementation.
- *
- * @BetterExposedFiltersFilterWidget(
- *   id = "bef_taxonomy_term_hierarchy_select",
- *   label = @Translation("Taxonomy term hieararchy select"),
- * )
+ * Radio buttons for hierarchical taxonomy term filters.
  */
+#[FiltersWidget(
+  id: 'bef_taxonomy_term_hierarchy_select',
+  title: new TranslatableMarkup('Taxonomy term hierarchy select'),
+)]
 class TaxonomyTermHierarchySelect extends RadioButtons {
 
   /**
