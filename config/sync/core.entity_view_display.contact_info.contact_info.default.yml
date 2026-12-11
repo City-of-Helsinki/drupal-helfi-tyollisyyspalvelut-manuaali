@@ -3,13 +3,15 @@ langcode: en
 status: true
 dependencies:
   config:
+    - field.field.contact_info.contact_info.field_contact_form_url
     - field.field.contact_info.contact_info.field_contact_name
     - field.field.contact_info.contact_info.field_contact_phone
-    - field.field.contact_info.contact_info.field_contact_type
     - field.field.contact_info.contact_info.field_email
     - field.field.contact_info.contact_info.field_municipality
+    - field.field.contact_info.contact_info.field_website_url
   module:
     - hel_tpm_contact_info
+    - link
     - telephone
     - text
 id: contact_info.contact_info.default
@@ -17,6 +19,18 @@ targetEntityType: contact_info
 bundle: contact_info
 mode: default
 content:
+  field_contact_form_url:
+    type: link
+    label: hidden
+    settings:
+      trim_length: null
+      url_only: false
+      url_plain: false
+      rel: ''
+      target: _blank
+    third_party_settings: {  }
+    weight: 3
+    region: content
   field_contact_name:
     type: string
     label: hidden
@@ -38,21 +52,32 @@ content:
     label: hidden
     settings: {  }
     third_party_settings: {  }
-    weight: 2
+    weight: 4
     region: content
   field_municipality:
     type: text_default
     label: hidden
     settings: {  }
     third_party_settings: {  }
-    weight: 3
+    weight: 5
+    region: content
+  field_website_url:
+    type: link
+    label: hidden
+    settings:
+      trim_length: null
+      url_only: false
+      url_plain: false
+      rel: ''
+      target: _blank
+    third_party_settings: {  }
+    weight: 2
     region: content
 hidden:
   created: true
   entity_print_view_epub: true
   entity_print_view_pdf: true
   entity_print_view_word_docx: true
-  field_contact_type: true
   search_api_excerpt: true
   status: true
   title: true

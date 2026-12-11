@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\hel_tpm_general\Plugin\Field\FieldType;
 
+use Drupal\Core\Config\Entity\ThirdPartySettingsInterface;
 use Drupal\Core\Field\Attribute\FieldType;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Field\FieldItemBase;
@@ -19,6 +20,10 @@ use Drupal\Core\TypedData\DataDefinition;
  * The number is validated like in core's telephone field. The title is
  * required or optional, depending on the field settings.
  *
+ * The column groups let content translation choose which properties are
+ * translatable, e.g. translate the title and share the number between all
+ * translations.
+ *
  * @property string|null $value
  *   The telephone number.
  * @property string|null $title
@@ -30,6 +35,16 @@ use Drupal\Core\TypedData\DataDefinition;
   description: new TranslatableMarkup('A telephone number with a title, displayed as a telephone link.'),
   default_widget: 'hel_tpm_telephone_with_title_default',
   default_formatter: 'hel_tpm_telephone_with_title_link',
+  column_groups: [
+    'value' => [
+      'label' => new TranslatableMarkup('Telephone number'),
+      'translatable' => FALSE,
+    ],
+    'title' => [
+      'label' => new TranslatableMarkup('Title'),
+      'translatable' => TRUE,
+    ],
+  ],
 )]
 class TelephoneWithTitleItem extends FieldItemBase {
 
@@ -154,6 +169,30 @@ class TelephoneWithTitleItem extends FieldItemBase {
    */
   public function getValueDescription(): string|TranslatableMarkup {
     return $this->getSetting('value_description') ?: $this->t('E.g. 09 310 12345 or 040 123 4567.');
+  }
+
+  /**
+   * Gets the properties that are shared between all translations.
+   *
+   * These are the column groups left unchecked in the content translation
+   * settings of a translatable field. Each column group has a single property,
+   * named after the group.
+   *
+   * @param \Drupal\Core\Field\FieldDefinitionInterface $field_definition
+   *   The field definition.
+   *
+   * @return string[]
+   *   The names of the shared properties, e.g. ['value'].
+   */
+  public static function getSharedProperties(FieldDefinitionInterface $field_definition): array {
+    if (!$field_definition->isTranslatable() || !$field_definition instanceof ThirdPartySettingsInterface) {
+      return [];
+    }
+    $translation_sync = $field_definition->getThirdPartySetting('content_translation', 'translation_sync');
+    if (empty($translation_sync) || !is_array($translation_sync)) {
+      return [];
+    }
+    return array_map('strval', array_keys(array_diff($translation_sync, array_filter($translation_sync))));
   }
 
   /**

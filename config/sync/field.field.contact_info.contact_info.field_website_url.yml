@@ -1,0 +1,27 @@
+uuid: 68741328-82fa-4e3b-ad4a-197d12ef2964
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.contact_info.field_website_url
+  module:
+    - hel_tpm_contact_info
+    - link
+    - tmgmt_content
+third_party_settings:
+  tmgmt_content:
+    excluded: false
+id: contact_info.contact_info.field_website_url
+field_name: field_website_url
+entity_type: contact_info
+bundle: contact_info
+label: 'Website address'
+description: ''
+required: false
+translatable: true
+default_value: {  }
+default_value_callback: ''
+settings:
+  title: 0
+  link_type: 16
+field_type: link

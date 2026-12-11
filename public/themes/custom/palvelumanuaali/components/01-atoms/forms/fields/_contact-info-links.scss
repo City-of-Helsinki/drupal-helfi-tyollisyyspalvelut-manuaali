@@ -1,0 +1,55 @@
+// Website address (field_website_url) and contact form (field_contact_form_url)
+// in the contact info form. Widget: hel_tpm_forms_link_custom_labels.
+//
+// The fields only accept external URLs, so core renders a url input
+// (.form-url) instead of the autocomplete text input of the public and
+// internal links. .form-url is not covered by the shared textfield styles, so
+// the input gets the same look as the other link field inputs here.
+
+.field--name-field-website-url,
+.field--name-field-contact-form-url {
+  margin-bottom: $space;
+
+  .form-item__label {
+    display: block;
+    line-height: 24px;
+    margin-bottom: $space-one-half;
+  }
+
+  .form-url {
+    background: clr(background-dropdown);
+    border: 0;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 2px clr(form-border);
+    box-sizing: border-box;
+    color: clr(text);
+    font-size: 14px;
+    height: 48px;
+    line-height: 24px;
+    margin-top: 0;
+    padding: 12px 16px;
+    width: 100%;
+
+    &:focus {
+      border-color: clr(accent-high);
+      box-shadow: inset 0 0 0 2px clr(primary);
+      outline: 0;
+    }
+
+    &::placeholder {
+      color: clr(gray);
+    }
+
+    // Validation error. Only the highlight is used, the field-error mixin's
+    // padding and radius would change the input size.
+    &.error,
+    &.error:focus {
+      box-shadow: inset 0 0 2px 2px clr(error);
+    }
+  }
+
+  .description,
+  .form-item__description {
+    color: clr(gray);
+  }
+}
