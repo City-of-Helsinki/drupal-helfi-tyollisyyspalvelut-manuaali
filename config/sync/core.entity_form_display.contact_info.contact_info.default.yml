@@ -3,13 +3,15 @@ langcode: en
 status: true
 dependencies:
   config:
+    - field.field.contact_info.contact_info.field_contact_form_url
     - field.field.contact_info.contact_info.field_contact_name
     - field.field.contact_info.contact_info.field_contact_phone
-    - field.field.contact_info.contact_info.field_contact_type
     - field.field.contact_info.contact_info.field_email
     - field.field.contact_info.contact_info.field_municipality
+    - field.field.contact_info.contact_info.field_website_url
   module:
     - hel_tpm_contact_info
+    - hel_tpm_forms
     - telephone
     - text
 id: contact_info.contact_info.default
@@ -17,6 +19,19 @@ targetEntityType: contact_info
 bundle: contact_info
 mode: default
 content:
+  field_contact_form_url:
+    type: hel_tpm_forms_link_custom_labels
+    weight: 5
+    region: content
+    settings:
+      placeholder_url: ''
+      placeholder_title: ''
+      uri_label: ''
+      uri_description: 'Lisää osoite URL-muodossa, esim. https://palvelumanuaali.fi'
+      title_label: ''
+      title_description: ''
+      add_more_label: ''
+    third_party_settings: {  }
   field_contact_name:
     type: string_textfield
     weight: 1
@@ -32,12 +47,6 @@ content:
     settings:
       placeholder: ''
     third_party_settings: {  }
-  field_contact_type:
-    type: options_select
-    weight: 0
-    region: content
-    settings: {  }
-    third_party_settings: {  }
   field_email:
     type: email_default
     weight: 2
@@ -48,11 +57,24 @@ content:
     third_party_settings: {  }
   field_municipality:
     type: text_textarea
-    weight: 4
+    weight: 6
     region: content
     settings:
       rows: 5
       placeholder: ''
+    third_party_settings: {  }
+  field_website_url:
+    type: hel_tpm_forms_link_custom_labels
+    weight: 4
+    region: content
+    settings:
+      placeholder_url: ''
+      placeholder_title: ''
+      uri_label: ''
+      uri_description: 'Lisää osoite URL-muodossa, esim. https://palvelumanuaali.fi'
+      title_label: ''
+      title_description: ''
+      add_more_label: ''
     third_party_settings: {  }
 hidden:
   created: true

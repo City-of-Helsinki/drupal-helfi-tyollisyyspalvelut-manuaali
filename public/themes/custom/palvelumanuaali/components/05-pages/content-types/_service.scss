@@ -531,6 +531,17 @@
   font-weight: 600;
 }
 
+// Contact info website address and contact form: same link style as the
+// public and internal links, without their item spacing.
+.field--name-field-website-url,
+.field--name-field-contact-form-url {
+  a {
+    font-weight: 600;
+    @extend .text-normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 .first-group-bottom {
   >div {
     flex: 1;
