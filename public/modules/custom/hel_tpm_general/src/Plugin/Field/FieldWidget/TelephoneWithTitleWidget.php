@@ -10,8 +10,10 @@ use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\Core\Field\WidgetBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Render\Element;
 use Drupal\Core\Security\TrustedCallbackInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\Core\TypedData\TranslatableInterface;
 use Drupal\hel_tpm_general\PhoneNumberHandler;
 use Drupal\hel_tpm_general\Plugin\Field\FieldType\TelephoneWithTitleItem;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -175,6 +177,21 @@ class TelephoneWithTitleWidget extends WidgetBase implements TrustedCallbackInte
       }
     }
 
+    // Shared properties can be changed only in the original language: content
+    // translation copies them from there to all translations on save. Disabled
+    // inputs keep their default values on submit.
+    foreach ($this->getDisabledProperties($items) as $property) {
+      if (!isset($element[$property])) {
+        continue;
+      }
+      $element[$property]['#disabled'] = TRUE;
+      $element[$property]['#required'] = FALSE;
+      $element[$property]['#description'] = $this->t('Shared by all translations. Edit it in the original language.');
+      if ($property === 'value' && isset($element['country_code'])) {
+        $element['country_code']['#disabled'] = TRUE;
+      }
+    }
+
     // Single value fields are wrapped in a fieldset, so that the field label
     // is shown, like in the link widget.
     if ($this->fieldDefinition->getFieldStorageDefinition()->getCardinality() === 1) {
@@ -260,7 +277,44 @@ class TelephoneWithTitleWidget extends WidgetBase implements TrustedCallbackInte
     if ($add_more_label !== '' && isset($elements['add_more'])) {
       $elements['add_more']['#value'] = $add_more_label;
     }
+
+    // In a translation with shared properties, items can be added, removed
+    // and reordered only in the original language, so that the shared values
+    // stay in step with the translated ones.
+    if ($this->getDisabledProperties($items)) {
+      if (isset($elements['add_more'])) {
+        $elements['add_more']['#access'] = FALSE;
+      }
+      foreach (Element::children($elements) as $delta) {
+        if (!is_int($delta)) {
+          continue;
+        }
+        if (isset($elements[$delta]['_actions'])) {
+          $elements[$delta]['_actions']['#access'] = FALSE;
+        }
+        if (isset($elements[$delta]['_weight'])) {
+          $elements[$delta]['_weight']['#disabled'] = TRUE;
+        }
+      }
+    }
     return $elements;
+  }
+
+  /**
+   * Gets the properties to disable when editing a translation.
+   *
+   * @param \Drupal\Core\Field\FieldItemListInterface $items
+   *   The field items.
+   *
+   * @return string[]
+   *   The shared properties when a translation is edited, otherwise empty.
+   */
+  protected function getDisabledProperties(FieldItemListInterface $items): array {
+    $entity = $items->getEntity();
+    if (!$entity instanceof TranslatableInterface || $entity->isDefaultTranslation()) {
+      return [];
+    }
+    return TelephoneWithTitleItem::getSharedProperties($this->fieldDefinition);
   }
 
   /**
