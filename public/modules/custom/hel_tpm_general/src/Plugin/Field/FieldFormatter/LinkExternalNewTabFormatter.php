@@ -41,7 +41,7 @@ final class LinkExternalNewTabFormatter extends LinkFormatter {
 
     // Add optional 'rel' attribute to link options.
     if (!empty($settings['rel'])) {
-      $options['attributes']['rel'] = $settings['rel'];
+      $options['attributes']['rel'][] = $settings['rel'];
     }
     // Add target _blank only for external urls.
     if (!empty($settings['target']) && $url->isExternal()) {
