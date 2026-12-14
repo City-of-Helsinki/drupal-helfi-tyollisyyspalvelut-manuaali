@@ -1392,6 +1392,68 @@ function hel_tpm_general_update_20135(): string {
 }
 
 /**
+ * Implements hook_update_dependencies().
+ */
+function hel_tpm_general_update_dependencies(): array {
+  // The message entity must have its own changed field before the content
+  // translation changed field is removed from it.
+  $dependencies['hel_tpm_general'][20136] = [
+    'message' => 8106,
+  ];
+  return $dependencies;
+}
+
+/**
+ * Fix mismatched entity and field definitions.
+ *
+ * - Restores the missing stored table schema of node.field_description and
+ *   node.field_related_archive. Their tables are already correct.
+ * - Uninstalls content_translation_changed from message, which now has its
+ *   own changed field.
+ * - Installs the status field that recently_read 1.5 added without an update
+ *   hook.
+ */
+function hel_tpm_general_update_20136(): string {
+  $update_manager = \Drupal::entityDefinitionUpdateManager();
+  $installed_schema = \Drupal::keyValue('entity.storage_schema.sql');
+  $done = [];
+
+  foreach (['field_description', 'field_related_archive'] as $field_name) {
+    $definition = $update_manager->getFieldStorageDefinition($field_name, 'node');
+    if ($definition && !$installed_schema->has('node.field_schema_data.' . $field_name)) {
+      // The column schema is unchanged, so this only stores the schema data.
+      $update_manager->updateFieldStorageDefinition($definition);
+      $done[] = 'node.' . $field_name;
+    }
+  }
+
+  $field_manager = \Drupal::service('entity_field.manager');
+  $field_manager->clearCachedFieldDefinitions();
+
+  $definition = $update_manager->getFieldStorageDefinition('content_translation_changed', 'message');
+  $message_fields = $field_manager->getFieldStorageDefinitions('message');
+  if ($definition && !isset($message_fields['content_translation_changed'])) {
+    $update_manager->uninstallFieldStorageDefinition($definition);
+    $done[] = 'message.content_translation_changed';
+  }
+
+  if (\Drupal::moduleHandler()->moduleExists('recently_read') && !$update_manager->getFieldStorageDefinition('status', 'recently_read')) {
+    $recently_read_fields = $field_manager->getFieldStorageDefinitions('recently_read');
+    if (isset($recently_read_fields['status'])) {
+      // Existing records were all enabled before the field existed.
+      $status = clone $recently_read_fields['status'];
+      $status->setInitialValue(TRUE);
+      $update_manager->installFieldStorageDefinition('status', 'recently_read', 'recently_read', $status);
+      $done[] = 'recently_read.status';
+    }
+  }
+
+  return (string) t('Fixed field definitions: @fields.', [
+    '@fields' => $done ? implode(', ', $done) : 'none',
+  ]);
+}
+
+/**
  * Inserts a row into the specified field's database tables.
  *
  * This function inserts values for a given field into the appropriate database
