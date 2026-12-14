@@ -64,7 +64,7 @@
         "drupal/address": "^2",
         "drupal/admin_toolbar": "^3.0",
         "drupal/ajax_dependency": "^2.0",
-        "drupal/autologout": "^1.4",
+        "drupal/autologout": "^2.0",
         "drupal/better_exposed_filters": "^7.1",
         "drupal/block_breakpoint": "^1.0@alpha",
         "drupal/block_class": "^4.0",
@@ -358,6 +358,9 @@
             "drupal/eu_cookie_compliance": {
                 "Categories block": "patches/eu-cookie-compliance-categories-1.24.patch"
             },
+            "drupal/csv_serialization": {
+                "Replace League\\Csv createFrom* methods deprecated in league/csv 9.27 (https://www.drupal.org/project/csv_serialization/issues/3562555, MR !44)": "patches/csv_serialization-3562555-league-csv-9.27-deprecations.patch"
+            },
             "drupal/entity_export_csv": {
                 "Allow to use entity export csv config, 'replace' fixed to 'replaceWith' (https://www.drupal.org/project/entity_export_csv/issues/3166121)": "patches/entity_export_csv-3166121-17-ajax-method-fix.patch"
             },
@@ -377,7 +380,6 @@
                 "Temporary fix for field deletion": "patches/date-recurr-field-delete.patch"
             },
             "drupal/tmgmt": {
-                "Computed fields and not translatable fields from paragraphs are being translated (https://www.drupal.org/project/tmgmt/issues/3382356#comment-16104653)": "https://www.drupal.org/files/issues/2025-05-12/3382356_field_translation_checks_ordered_by_granularity.patch",
                 "Wrong field order when fields are in field groups (https://www.drupal.org/project/tmgmt/issues/3586466)": "https://www.drupal.org/files/issues/2026-05-18/reweight-grouped-fields-3586466-4.patch",
                 "Fields Content Deletions of (already Translated) Entity Content are not reflected in new Translations updates (https://www.drupal.org/project/tmgmt/issues/3278370#comment-16475359)": "https://www.drupal.org/files/issues/2026-02-18/tmgmt-content-fields-deletions-3278370-19.patch"
             },
