@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\hel_tpm_general\Kernel;
 
+use Drupal\content_moderation\ModerationInformationInterface;
 use Drupal\Core\Access\AccessManagerInterface;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
@@ -17,14 +18,16 @@ use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Url;
 use Drupal\hel_tpm_general\Plugin\views\field\LinkToLatestTranslationRevision;
 use Drupal\KernelTests\KernelTestBase;
-use Drupal\content_moderation\ModerationInformationInterface;
+use Drupal\views\Entity\Render\EntityTranslationRendererBase;
 use Drupal\views\ResultRow;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the link_to_latest_translation_revision Views field plugin.
- *
- * @group hel_tpm_general
  */
+#[Group('hel_tpm_general')]
+#[RunTestsInSeparateProcesses]
 final class LinkToLatestTranslationRevisionTest extends KernelTestBase {
 
   /**
@@ -79,24 +82,34 @@ final class LinkToLatestTranslationRevisionTest extends KernelTestBase {
   }
 
   /**
-   * Tests that multilingual URL generation adds language information.
+   * Tests that the row's translation is used for the URL.
+   *
+   * Only the translation has a pending revision, so the link must point to
+   * the latest version of the translation.
    */
-  public function testGetUrlInfoAddsLanguageWhenMultilingual(): void {
+  public function testGetUrlInfoUsesRowTranslationWhenMultilingual(): void {
     $language = $this->createLanguage('fi');
     $url = Url::fromRoute('entity.node.latest_version', ['node' => 1]);
 
-    $entity = $this->createEntityExpectingUrl('latest-version', $url);
-    $entity
+    $translation = $this->createEntityExpectingUrl('latest-version', $url);
+    $translation
       ->method('language')
       ->willReturn($language);
-    $entity
-      ->method('getTranslationLanguages')
-      ->willReturn(['fi' => $language]);
+    $entity = $this->createTranslatableEntity();
+
+    $moderation_information = $this->createMock(ModerationInformationInterface::class);
+    $moderation_information
+      ->expects($this->once())
+      ->method('hasPendingRevision')
+      ->with($this->identicalTo($translation))
+      ->willReturn(TRUE);
 
     $plugin = $this->createPlugin(
       multilingual: TRUE,
-      moderation_information: $this->createModerationInformation($entity, TRUE),
+      entity_repository: $this->createEntityRepository($entity, 'fi', $translation),
+      moderation_information: $moderation_information,
     );
+    $this->setRowLangcode($plugin, 'fi');
     $this->setOptions($plugin);
 
     $result = $this->invokeProtectedMethod($plugin, 'getUrlInfo', [
@@ -129,18 +142,19 @@ final class LinkToLatestTranslationRevisionTest extends KernelTestBase {
   }
 
   /**
-   * Tests that multilingual access still checks update access on the entity.
+   * Tests that update access is checked on the row's translation.
    */
-  public function testCheckUrlAccessChecksUpdateAccessWhenMultilingual(): void {
+  public function testCheckUrlAccessChecksUpdateAccessOnRowTranslation(): void {
     $account = $this->createMock(AccountInterface::class);
-    $language = $this->createLanguage('fi');
 
-    $entity = $this->createEntityExpectingAccess($account, AccessResult::allowed());
-    $entity
-      ->method('language')
-      ->willReturn($language);
+    $translation = $this->createEntityExpectingAccess($account, AccessResult::allowed());
+    $entity = $this->createTranslatableEntity();
 
-    $plugin = $this->createPlugin(multilingual: TRUE);
+    $plugin = $this->createPlugin(
+      multilingual: TRUE,
+      entity_repository: $this->createEntityRepository($entity, 'fi', $translation),
+    );
+    $this->setRowLangcode($plugin, 'fi');
     $this->setCurrentUser($plugin, $account);
     $this->setOptions($plugin);
 
@@ -310,6 +324,73 @@ final class LinkToLatestTranslationRevisionTest extends KernelTestBase {
       ->willReturn($langcode);
 
     return $language;
+  }
+
+  /**
+   * Creates a row entity with translations.
+   *
+   * URL generation and access checks must use the translation, not this
+   * entity.
+   *
+   * @return \Drupal\Core\Entity\ContentEntityInterface
+   *   The entity mock.
+   */
+  private function createTranslatableEntity(): ContentEntityInterface {
+    $entity = $this->createMock(ContentEntityInterface::class);
+    $entity
+      ->method('getTranslationLanguages')
+      ->willReturn([
+        'en' => $this->createLanguage('en'),
+        'fi' => $this->createLanguage('fi'),
+      ]);
+    $entity
+      ->expects($this->never())
+      ->method('toUrl');
+    $entity
+      ->expects($this->never())
+      ->method('access');
+
+    return $entity;
+  }
+
+  /**
+   * Creates an entity repository returning the given translation.
+   *
+   * @param \Drupal\Core\Entity\EntityInterface $entity
+   *   The row entity.
+   * @param string $langcode
+   *   The expected langcode of the translation.
+   * @param \Drupal\Core\Entity\EntityInterface $translation
+   *   The translation to return.
+   *
+   * @return \Drupal\Core\Entity\EntityRepositoryInterface
+   *   The entity repository mock.
+   */
+  private function createEntityRepository(EntityInterface $entity, string $langcode, EntityInterface $translation): EntityRepositoryInterface {
+    $entity_repository = $this->createMock(EntityRepositoryInterface::class);
+    $entity_repository
+      ->expects($this->atLeastOnce())
+      ->method('getTranslationFromContext')
+      ->with($this->identicalTo($entity), $langcode)
+      ->willReturn($translation);
+
+    return $entity_repository;
+  }
+
+  /**
+   * Sets the langcode the plugin's translation renderer gives for rows.
+   *
+   * @param \Drupal\hel_tpm_general\Plugin\views\field\LinkToLatestTranslationRevision $plugin
+   *   The plugin.
+   * @param string $langcode
+   *   The langcode.
+   */
+  private function setRowLangcode(LinkToLatestTranslationRevision $plugin, string $langcode): void {
+    $renderer = $this->createMock(EntityTranslationRendererBase::class);
+    $renderer
+      ->method('getLangcodeByRelationship')
+      ->willReturn($langcode);
+    $this->setProtectedProperty($plugin, 'entityTranslationRenderer', $renderer);
   }
 
   /**
