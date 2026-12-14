@@ -1,9 +1,9 @@
-uuid: a070cb88-48c8-4aef-8ad7-d1a8eacdbe2a
+uuid: 123ee838-575c-43b4-99c7-29dda0af29d7
 langcode: fi
 status: true
 dependencies:
   config:
-    - views.view.organizatio_with_ready_to_publish_content
+    - views.view.group_content_ready_to_publish_revisions
   module:
     - block_class
     - context
@@ -14,18 +14,17 @@ dependencies:
 third_party_settings:
   block_class:
     classes: organization-ready-to-publish-block
-id: views_block__organizatio_with_ready_to_publish_content_block_1
+id: views_block__group_content_ready_to_publish_revisions_block_org_admin
 theme: palvelumanuaali
 region: content
 weight: -6
 provider: null
-plugin: 'views_block:organizatio_with_ready_to_publish_content-block_1'
+plugin: 'views_block:group_content_ready_to_publish_revisions-block_org_admin'
 settings:
-  id: 'views_block:organizatio_with_ready_to_publish_content-block_1'
+  id: 'views_block:group_content_ready_to_publish_revisions-block_org_admin'
   label: ''
   label_display: visible
   provider: views
-  context_mapping: {  }
   views_label: ''
   items_per_page: null
 visibility:

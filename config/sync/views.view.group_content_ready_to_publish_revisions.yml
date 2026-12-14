@@ -15,6 +15,7 @@ dependencies:
     - eva
     - group
     - hel_tpm_general
+    - hel_tpm_group
     - node
     - user
 id: group_content_ready_to_publish_revisions
@@ -729,6 +730,269 @@ display:
         - 'config:field.storage.node.field_days_since_last_state_chan'
         - 'config:field.storage.node.field_responsible_updatee'
         - 'config:workflow_list'
+  block_org_admin:
+    id: block_org_admin
+    display_title: 'Block: organisation administrator'
+    display_plugin: block
+    position: 3
+    display_options:
+      title: 'Julkaisua odottavat palvelut'
+      access:
+        type: role
+        options:
+          role:
+            root: root
+            admin: admin
+            specialist_editor: specialist_editor
+      empty:
+        hel_tpm_group_group_role_text:
+          id: hel_tpm_group_group_role_text
+          table: views
+          field: hel_tpm_group_group_role_text
+          relationship: none
+          group_type: group
+          admin_label: 'Shown only to organisation administrators'
+          plugin_id: hel_tpm_group_group_role_text
+          empty: true
+          content: 'Ei julkaisua odottavia palveluita'
+          tokenize: false
+          group_roles:
+            - organisation-administrator
+      arguments:
+        uid:
+          id: uid
+          table: users_field_data
+          field: uid
+          relationship: org_member_user
+          group_type: group
+          admin_label: ''
+          entity_type: user
+          entity_field: uid
+          plugin_id: user_uid
+          default_action: default
+          default_argument_type: current_user
+          default_argument_options: {  }
+          specify_validation: false
+          validate:
+            type: none
+            fail: 'not found'
+          validate_options: {  }
+          break_phrase: false
+          not: false
+      filters:
+        type:
+          id: type
+          table: node_field_data
+          field: type
+          relationship: nid
+          entity_type: node
+          entity_field: type
+          plugin_id: bundle
+          value:
+            service: service
+        latest_translation_affected_revision:
+          id: latest_translation_affected_revision
+          table: node_revision
+          field: latest_translation_affected_revision
+          relationship: none
+          group_type: group
+          admin_label: ''
+          entity_type: node
+          plugin_id: latest_translation_affected_revision
+          operator: '='
+          value: ''
+          group: 1
+          exposed: false
+          expose:
+            operator_id: ''
+            label: ''
+            description: ''
+            use_operator: false
+            operator: ''
+            operator_limit_selection: false
+            operator_list: {  }
+            identifier: ''
+            required: false
+            remember: false
+            multiple: false
+            remember_roles:
+              authenticated: authenticated
+          is_grouped: false
+          group_info:
+            label: ''
+            description: ''
+            identifier: ''
+            optional: true
+            widget: select
+            multiple: false
+            remember: false
+            default_group: All
+            default_group_multiple: {  }
+            group_items: {  }
+        moderation_state:
+          id: moderation_state
+          table: node_field_revision
+          field: moderation_state
+          relationship: none
+          group_type: group
+          admin_label: ''
+          entity_type: node
+          plugin_id: moderation_state_filter
+          operator: in
+          value:
+            service_moderation-ready_to_publish: service_moderation-ready_to_publish
+          group: 1
+          exposed: false
+          expose:
+            operator_id: ''
+            label: ''
+            description: ''
+            use_operator: false
+            operator: ''
+            operator_limit_selection: false
+            operator_list: {  }
+            identifier: ''
+            required: false
+            remember: false
+            multiple: false
+            remember_roles:
+              authenticated: authenticated
+            reduce: false
+          is_grouped: false
+          group_info:
+            label: ''
+            description: ''
+            identifier: ''
+            optional: true
+            widget: select
+            multiple: false
+            remember: false
+            default_group: All
+            default_group_multiple: {  }
+            group_items: {  }
+        group_roles_target_id:
+          id: group_roles_target_id
+          table: group_content__group_roles
+          field: group_roles_target_id
+          relationship: org_membership
+          group_type: group
+          admin_label: ''
+          plugin_id: string
+          operator: '='
+          value: organisation-administrator
+          group: 1
+          exposed: false
+        org_default_langcode:
+          id: org_default_langcode
+          table: groups_field_data
+          field: default_langcode
+          relationship: responsible_org
+          group_type: group
+          admin_label: 'Responsible organisation: default translation only'
+          entity_type: group
+          entity_field: default_langcode
+          plugin_id: boolean
+          operator: '='
+          value: '1'
+          group: 1
+          exposed: false
+      defaults:
+        empty: false
+        access: false
+        title: false
+        relationships: false
+        arguments: false
+        filters: false
+      relationships:
+        nid:
+          id: nid
+          table: node_field_revision
+          field: nid
+          relationship: none
+          group_type: group
+          admin_label: 'Get the actual content from a content revision.'
+          entity_type: node
+          entity_field: nid
+          plugin_id: standard
+          required: true
+        group_content:
+          id: group_content
+          table: node_field_data
+          field: group_content
+          relationship: nid
+          group_type: group
+          admin_label: 'Content group relationship'
+          entity_type: node
+          plugin_id: group_content_to_entity_reverse
+          required: false
+          group_content_plugins:
+            'group_node:service': 'group_node:service'
+            'group_node:basic_page': '0'
+            'group_node:landing_page': '0'
+            'group_node:service_location': '0'
+        gc__group:
+          id: gc__group
+          table: group_relationship_field_data
+          field: gc__group
+          relationship: group_content
+          group_type: group
+          admin_label: 'Group relationship Group'
+          entity_type: group_content
+          plugin_id: group_content_to_entity
+          required: false
+          group_content_plugins:
+            'subgroup:organisation': '0'
+            'subgroup:service_provider': '0'
+        responsible_org:
+          id: responsible_org
+          table: node__field_responsible_municipality
+          field: field_responsible_municipality
+          relationship: nid
+          group_type: group
+          admin_label: 'Responsible organisation'
+          plugin_id: standard
+          required: true
+        org_membership:
+          id: org_membership
+          table: groups_field_data
+          field: group_content_id
+          relationship: responsible_org
+          group_type: group
+          admin_label: 'Responsible organisation membership'
+          entity_type: group
+          plugin_id: group_to_group_content
+          required: true
+          group_content_plugins:
+            group_membership: group_membership
+        org_member_user:
+          id: org_member_user
+          table: group_relationship_field_data
+          field: gc__user
+          relationship: org_membership
+          group_type: group
+          admin_label: 'Responsible organisation member'
+          entity_type: group_content
+          plugin_id: group_content_to_entity
+          required: true
+          group_content_plugins:
+            group_membership: group_membership
+      display_extenders: {  }
+      block_description: 'Julkaisua odottavat palvelut (organisaation pääkäyttäjä)'
+      block_hide_empty: true
+    cache_metadata:
+      max-age: -1
+      contexts:
+        - 'languages:language_content'
+        - 'languages:language_interface'
+        - url
+        - user
+        - 'user.node_grants:view'
+        - user.roles
+      tags:
+        - 'config:field.storage.node.field_days_since_last_state_chan'
+        - 'config:field.storage.node.field_responsible_updatee'
+        - 'config:workflow_list'
+        - 'group_content_list:plugin:group_membership'
   entity_view_1:
     id: entity_view_1
     display_title: 'EVA with role access'
