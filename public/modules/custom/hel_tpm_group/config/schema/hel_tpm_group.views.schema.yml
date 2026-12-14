@@ -9,3 +9,14 @@ views.field.hel_tpm_group_group_translated_label:
     link_to_entity:
       type: boolean
       label: 'Link to the group'
+
+views.area.hel_tpm_group_group_role_text:
+  type: views.area.text_custom
+  label: 'Text area for group role holders'
+  mapping:
+    group_roles:
+      type: sequence
+      label: 'Group roles'
+      sequence:
+        type: string
+        label: 'Group role'

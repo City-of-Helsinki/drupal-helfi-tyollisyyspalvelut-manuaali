@@ -1,0 +1,12 @@
+diff --git a/src/Plugin/ActionLink/AJAXactionLink.php b/src/Plugin/ActionLink/AJAXactionLink.php
+--- a/src/Plugin/ActionLink/AJAXactionLink.php
++++ b/src/Plugin/ActionLink/AJAXactionLink.php
+@@ -27,7 +27,7 @@
+    * Currently a stub only.
+    */
+   public function getAsFlagLink(FlagInterface $flag, EntityInterface $entity,
+-       string $view_mode = NULL): array {
++       ?string $view_mode = NULL): array {
+     $build = parent::getAsFlagLink($flag, $entity, $view_mode);
+     // $build['#flagging_collection'] = 'text'.
+     return $build;
