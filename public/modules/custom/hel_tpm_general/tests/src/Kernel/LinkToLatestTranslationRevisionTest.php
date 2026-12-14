@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\hel_tpm_general\Kernel;
 
+use Drupal\content_moderation\ModerationInformationInterface;
 use Drupal\Core\Access\AccessManagerInterface;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
@@ -17,15 +18,16 @@ use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Url;
 use Drupal\hel_tpm_general\Plugin\views\field\LinkToLatestTranslationRevision;
 use Drupal\KernelTests\KernelTestBase;
-use Drupal\content_moderation\ModerationInformationInterface;
 use Drupal\views\Entity\Render\EntityTranslationRendererBase;
 use Drupal\views\ResultRow;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the link_to_latest_translation_revision Views field plugin.
- *
- * @group hel_tpm_general
  */
+#[Group('hel_tpm_general')]
+#[RunTestsInSeparateProcesses]
 final class LinkToLatestTranslationRevisionTest extends KernelTestBase {
 
   /**

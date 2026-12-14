@@ -6,6 +6,8 @@ namespace Drupal\Tests\hel_tpm_general\Functional;
 
 use Drupal\Tests\BrowserTestBase;
 use Drupal\user\UserInterface;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that the user forms work with usernames generated from email.
@@ -13,9 +15,9 @@ use Drupal\user\UserInterface;
  * The username rules themselves are tested in UsernameGenerationTest.
  *
  * @see \Drupal\Tests\hel_tpm_general\Kernel\UsernameGenerationTest
- *
- * @group hel_tpm_general
  */
+#[Group('hel_tpm_general')]
+#[RunTestsInSeparateProcesses]
 final class UsernameGenerateTest extends BrowserTestBase {
 
   /**

@@ -7,14 +7,16 @@ namespace Drupal\Tests\hel_tpm_general\Kernel;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\user\Entity\User;
 use Drupal\user\UserInterface;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that usernames are generated from the email address.
  *
  * @see hel_tpm_general_user_presave()
- *
- * @group hel_tpm_general
  */
+#[Group('hel_tpm_general')]
+#[RunTestsInSeparateProcesses]
 final class UsernameGenerationTest extends KernelTestBase {
 
   /**
