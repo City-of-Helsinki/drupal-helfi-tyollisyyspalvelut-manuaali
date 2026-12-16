@@ -343,7 +343,7 @@ final class DropdownFilterJavascriptTest extends WebDriverTestBase {
     $index = $this->getSession()->evaluateScript('Array.from(document.querySelectorAll(\'' . self::LOCATION . ' .select-group\'))
       .findIndex((fieldset) => fieldset.querySelector("legend").textContent.trim() === "' . $group . '")');
     $this->assertGreaterThanOrEqual(0, $index, "Group $group exists.");
-    return self::LOCATION . ' .select-group:nth-of-type(' . ($index + 1) . ') [data-dropdown-filter-group]';
+    return self::LOCATION . ' fieldset.select-group:nth-of-type(' . ($index + 1) . ') [data-dropdown-filter-group]';
   }
 
   /**
