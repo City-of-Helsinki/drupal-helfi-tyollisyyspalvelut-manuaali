@@ -110,6 +110,8 @@ final class WeekdayAndTimeFieldWidget extends WidgetBase {
     ];
     $element['#attached']['library'][] = 'hel_tpm_service_dates/hel_tpm_service_dates_weekday_and_time_field';
 
+    // Also used when requiredness is validated outside of the widget.
+    $element['#required_error'] = $this->t('At least one weekday and time field is required.');
     $element['#element_validate'][] = [$this, 'validateWeekdayAndTimeFieldWidget'];
     $element['#element_validate'][] = [$this, 'validateTimeSelection'];
 
