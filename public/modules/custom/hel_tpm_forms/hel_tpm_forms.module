@@ -844,7 +844,6 @@ function hel_tpm_forms_publish_service_action(&$form, $form_state) {
     '#attributes' => ['id' => 'hel-tpm-service-submit-button'],
     '#attached' => [
       'library' => [
-        'service_manual_workflow/service-confirm-popup',
         'hel_tpm_forms/service_custom_submit',
       ],
     ],
