@@ -6,7 +6,24 @@
  */
 
 use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Render\Element;
+
+/**
+ * Implements hook_field_widget_single_element_WIDGET_TYPE_form_alter().
+ *
+ * Removes the URL help text from contact info link fields. Runs for the
+ * standalone contact info form and for inline entity forms in services.
+ */
+function hel_tpm_contact_info_field_widget_single_element_hel_tpm_forms_link_custom_labels_form_alter(array &$element, FormStateInterface $form_state, array $context): void {
+  $field_definition = $context['items']->getFieldDefinition();
+  if ($field_definition->getTargetEntityTypeId() !== 'contact_info') {
+    return;
+  }
+  if (in_array($field_definition->getName(), ['field_website_url', 'field_contact_form_url'], TRUE)) {
+    unset($element['uri']['#description']);
+  }
+}
 
 /**
  * Implements hook_theme().

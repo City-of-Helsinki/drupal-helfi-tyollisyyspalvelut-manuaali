@@ -7,10 +7,13 @@ dependencies:
     - paragraphs.paragraphs_type.service_time_and_place
   module:
     - datetime_range
+    - require_on_publish
     - tmgmt_content
 third_party_settings:
   tmgmt_content:
     excluded: false
+  require_on_publish:
+    require_on_publish: true
 id: paragraph.service_time_and_place.field_multiple_dates
 field_name: field_multiple_dates
 entity_type: paragraph
