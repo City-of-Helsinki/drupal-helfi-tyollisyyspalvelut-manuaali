@@ -25,6 +25,14 @@ filter_ajax_watcher:
     - core/jquery
     - core/drupal.ajax
 
+exposed_form_focus:
+  js:
+    js/hel-tpm-search.exposed-form-focus.js: {}
+  dependencies:
+    - core/drupal
+    - core/drupal.announce
+    - core/once
+
 reset_additional_filters:
   js:
     js/hel-tpm-search.reset-additional-filters.js: {}

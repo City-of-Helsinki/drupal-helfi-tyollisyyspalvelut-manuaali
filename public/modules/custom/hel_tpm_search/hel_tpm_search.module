@@ -5,6 +5,8 @@
  * Module file for hel_tpm_search.
  */
 
+use Drupal\Component\Utility\Html;
+use Drupal\Core\Form\FormStateInterface;
 use Drupal\search_api\Entity\Index;
 use Drupal\views\Plugin\views\query\QueryPluginBase;
 use Drupal\views\ViewExecutable;
@@ -117,6 +119,39 @@ function hel_tpm_search_preprocess_views_exposed_form(&$variables) {
     ];
     $form['#attached']['library'][] = 'hel_tpm_search/reset_additional_filters';
   }
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for views_exposed_form.
+ *
+ * Exposed forms that submit themselves over AJAX are replaced when a filter
+ * changes. Keeps focus on the changed filter and tells beforehand that the
+ * results update automatically.
+ */
+function hel_tpm_search_form_views_exposed_form_alter(array &$form, FormStateInterface $form_state): void {
+  /** @var \Drupal\views\ViewExecutable $view */
+  $view = $form_state->get('view');
+  if (!$view || !$view->ajaxEnabled()) {
+    return;
+  }
+  $exposed_form_options = $view->display_handler->getOption('exposed_form')['options'] ?? [];
+  if (empty($exposed_form_options['bef']['general']['autosubmit'])) {
+    return;
+  }
+
+  $form['#attributes']['data-hel-tpm-search-keep-focus'] = '';
+  $form['hel_tpm_search_auto_update_description'] = [
+    '#type' => 'html_tag',
+    '#tag' => 'p',
+    '#value' => t('The search results are updated automatically when you change a filter.'),
+    '#attributes' => [
+      'id' => Html::getUniqueId('hel-tpm-search-auto-update-description'),
+      'class' => ['visually-hidden'],
+      'data-hel-tpm-search-auto-update-description' => '',
+    ],
+    '#weight' => -100,
+  ];
+  $form['#attached']['library'][] = 'hel_tpm_search/exposed_form_focus';
 }
 
 /**
