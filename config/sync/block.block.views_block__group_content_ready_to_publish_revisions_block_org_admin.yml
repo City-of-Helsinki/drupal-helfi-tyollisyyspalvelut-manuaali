@@ -1,0 +1,44 @@
+uuid: 123ee838-575c-43b4-99c7-29dda0af29d7
+langcode: fi
+status: true
+dependencies:
+  config:
+    - views.view.group_content_ready_to_publish_revisions
+  module:
+    - block_class
+    - context
+    - user
+    - views
+  theme:
+    - palvelumanuaali
+third_party_settings:
+  block_class:
+    classes: organization-ready-to-publish-block
+id: views_block__group_content_ready_to_publish_revisions_block_org_admin
+theme: palvelumanuaali
+region: content
+weight: -6
+provider: null
+plugin: 'views_block:group_content_ready_to_publish_revisions-block_org_admin'
+settings:
+  id: 'views_block:group_content_ready_to_publish_revisions-block_org_admin'
+  label: ''
+  label_display: visible
+  provider: views
+  views_label: ''
+  items_per_page: null
+visibility:
+  view_inclusion:
+    id: view_inclusion
+    negate: false
+    view_inclusion:
+      view-maintenance_and_administration-page_1: view-maintenance_and_administration-page_1
+  user_role:
+    id: user_role
+    negate: false
+    context_mapping:
+      user: '@user.current_user_context:current_user'
+    roles:
+      root: root
+      admin: admin
+      specialist_editor: specialist_editor

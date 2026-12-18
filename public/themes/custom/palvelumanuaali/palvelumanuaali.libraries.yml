@@ -32,6 +32,8 @@ main-menu:
     dist/components/02-molecules/menus/main-menu/main-menu.js: {}
   dependencies:
     - core/drupal
+    - core/jquery
+    - core/once
 
 user-menu:
   js:
@@ -44,7 +46,10 @@ analytics:
   js:
     # Klaro blocks this file until consent based on its name "matomo.js",
     # see the "matomo" Klaro service. Do not rename it.
-    js/matomo.js: {}
+    # Keep preprocess off: Klaro excludes this file from aggregation, but not on
+    # its disabled URLs. The page and the aggregate request would then group the
+    # files differently, dropping all scripts after this one.
+    js/matomo.js: { preprocess: false }
   dependencies:
     - core/drupal
 

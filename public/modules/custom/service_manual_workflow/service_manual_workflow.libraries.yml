@@ -1,3 +1,9 @@
 service-confirm-js:
   js:
     js/service-confirm-popup.js : {}
+  dependencies:
+    - core/jquery
+    - core/drupal
+    - core/drupal.dialog
+    - core/drupalSettings
+    - core/once
