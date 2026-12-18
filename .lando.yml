@@ -63,7 +63,8 @@ services:
       command: docker-entrypoint.sh solr-precreate solr /solr-conf
       environment:
         # Solr 9.8+ ignores <lib> directives; ICU collation needs analysis-extras.
-        SOLR_MODULES: "extraction,langid,ltr,analysis-extras"
+        # Keep in sync with docker/solr/Dockerfile.
+        SOLR_MODULES: "analysis-extras"
       volumes:
         - ./.solr/core:/solr-conf/conf
       ports:
