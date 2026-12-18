@@ -1,8 +1,10 @@
 FROM solr:9
 
-# Solr 9.8+ ignores <lib> directives in solrconfig.xml; load the modules
-# Search API Solr needs (ICU collation fields need analysis-extras).
-ENV SOLR_MODULES="extraction,langid,ltr,analysis-extras"
+# Solr 9.8+ ignores <lib> directives in solrconfig.xml, so modules are loaded
+# here. Only analysis-extras is needed (ICU collation fields). extraction is
+# left out on purpose: /update/extract (Tika) is unused, as search_api_attachments
+# is not installed. Add it back if attachments ever get indexed.
+ENV SOLR_MODULES="analysis-extras"
 
 USER root
 
