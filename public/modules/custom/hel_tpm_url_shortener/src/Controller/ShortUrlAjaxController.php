@@ -70,6 +70,9 @@ class ShortUrlAjaxController extends ControllerBase implements ContainerInjectio
       return new JsonResponse([]);
     }
     $short = $this->shortUrlService->generateShortLink($current);
+    if (!$short) {
+      return new JsonResponse([], 400);
+    }
     return new JsonResponse(['data' => $short->getShortUrl()]);
   }
 

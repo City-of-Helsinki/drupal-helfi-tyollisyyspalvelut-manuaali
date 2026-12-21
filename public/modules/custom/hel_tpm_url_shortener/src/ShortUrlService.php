@@ -59,7 +59,16 @@ class ShortUrlService {
    * @throws \Drupal\Core\Entity\EntityStorageException
    */
   public function generateShortLink($redirect_path) {
-    $url = Url::fromUserInput($redirect_path);
+    // Protocol-relative input would be parsed as a host name, not a path.
+    if (str_starts_with($redirect_path, '//')) {
+      return FALSE;
+    }
+    try {
+      $url = Url::fromUserInput($redirect_path);
+    }
+    catch (\InvalidArgumentException) {
+      return FALSE;
+    }
 
     // Don't generate url to unrouted url.
     if ($url->isExternal() || !$url->isRouted() || !$url->access()) {
@@ -152,7 +161,7 @@ class ShortUrlService {
       'form_id',
     ];
     $params = $url->getOptions();
-    $params['query'] = array_diff_key($params['query'], array_flip($bl));
+    $params['query'] = array_diff_key($params['query'] ?? [], array_flip($bl));
     $url->setOptions($params);
     return $url;
   }

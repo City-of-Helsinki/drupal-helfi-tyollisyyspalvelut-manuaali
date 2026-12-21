@@ -89,6 +89,9 @@
                 showShortUrl(link, form);
                 showPopup(Drupal.t('Copying link failed'), form);
               });
+          },
+          'error': function () {
+            showPopup(Drupal.t('Copying link failed'), form);
           }
         });
       });
