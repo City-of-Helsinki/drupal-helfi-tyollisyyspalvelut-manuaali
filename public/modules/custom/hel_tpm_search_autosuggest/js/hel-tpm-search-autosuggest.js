@@ -1,227 +1,262 @@
-(function ($, Drupal, drupalSettings) {
+(function ($, Drupal, drupalSettings, once) {
 
   const resultCount = 5;
+  const minLength = 3;
+  const storageKey = 'hel_search_history';
+  const wrapperSelector = '.search-autocomplete-wrapper';
+  const inputSelector = 'input[name="search_api_fulltext"]';
+  const dropdownSelector = '.search-dropdown-wrapper';
+  const historySelector = '.search-history-wrapper';
+  const autocompleteSelector = '.hel-search-autocomplete';
 
-
-  var beforeSend = Drupal.Ajax.prototype.beforeSend;
+  const beforeSend = Drupal.Ajax.prototype.beforeSend;
 
   /**
-   * Callback function that is executed before an Ajax request is sent.
+   * Stores the searched term in the history before a views AJAX request.
    *
-   * This method is typically used to modify the XMLHttpRequest (jqXHR) object,
-   * customize request headers, or handle operations that need to be done
-   * immediately before sending an Ajax request to the server.
+   * Views exposed form submits do not carry the form values in extraData, so
+   * fall back to reading the value from the submitted form.
    *
-   * @function
    * @param {XMLHttpRequest} xmlhttprequest
    *   The XMLHttpRequest (jqXHR) object used for the Ajax request.
    * @param {Object} options
-   *   A plain object containing settings for the Ajax request. This object can
-   *   be modified to customize the request.
+   *   A plain object containing settings for the Ajax request.
+   *
+   * @return {*}
+   *   Whatever the original beforeSend returns.
    */
-  Drupal.Ajax.prototype.beforeSend = function(xmlhttprequest, options) {
-    beforeSend.call(this, xmlhttprequest, options);
-   if (options.extraData !== undefined && options.extraData.view_name !== undefined) {
-     if (options.extraData.view_name === 'solr_service_search') {
-       Drupal.behaviors.hel_tpm_search_autocomplete.appendSearchHistory(options.extraData.search_api_fulltext)
-     }
+  Drupal.Ajax.prototype.beforeSend = function (xmlhttprequest, options) {
+    const result = beforeSend.call(this, xmlhttprequest, options);
+    const extraData = options.extraData || {};
+    if (extraData.view_name === 'solr_service_search') {
+      let term = extraData.search_api_fulltext;
+      if (typeof term !== 'string' && this.$form) {
+        term = this.$form.find(inputSelector).val();
+      }
+      Drupal.behaviors.hel_tpm_search_autocomplete.appendSearchHistory(term);
     }
+    return result;
+  };
+
+  /**
+   * Decodes HTML entities into plain text without executing any markup.
+   *
+   * @param {string} html
+   *   HTML-escaped text.
+   *
+   * @return {string}
+   *   Decoded plain text.
+   */
+  function decodeEntities(html) {
+    return new DOMParser().parseFromString(html, 'text/html').documentElement.textContent;
+  }
+
+  /**
+   * Builds a keyboard operable word suggestion element.
+   *
+   * @param {string} value
+   *   Search term the suggestion submits.
+   *
+   * @return {jQuery}
+   *   The suggestion element.
+   */
+  function wordSuggestion(value) {
+    return $('<span class="suggestion-item word-suggestion" tabindex="0" role="button"></span>')
+      .attr('value', value);
   }
 
   Drupal.behaviors.hel_tpm_search_autocomplete = {
-    addTabIndex: function(form) {
-      var tab = 0;
-      jQuery('.suggestion-item', form).each(function () {
-        $(this).attr('tabIndex', tab);
+
+    getSearchHistory: function () {
+      let history = null;
+      try {
+        history = JSON.parse(window.localStorage.getItem(storageKey));
+      }
+      catch (e) {
+        // Storage is unavailable or the stored value is corrupt.
+        return [];
+      }
+      if (!Array.isArray(history)) {
+        return [];
+      }
+      return history.filter(function (item) {
+        return typeof item === 'string' && item.length > 0;
       });
     },
 
-    submitSelection: function(searchVal, form) {
-      $('input[name="search_api_fulltext"]', form).val(searchVal);
+    setSearchHistory: function (value) {
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(value));
+      }
+      catch (e) {
+        // Storage is unavailable or full; history is a convenience only.
+      }
     },
 
-    getSearchHistory: function() {
-      return JSON.parse(localStorage.getItem('hel_search_history'));
-    },
-
-    setSearchHistory: function(value) {
-      localStorage.setItem('hel_search_history', JSON.stringify(value));
-    },
-
-    appendSearchHistory: function(value) {
+    appendSearchHistory: function (value) {
+      if (typeof value !== 'string') {
+        return;
+      }
+      value = value.trim();
       if (value.length <= 0) {
         return;
       }
-      let searchHistory = Drupal.behaviors.hel_tpm_search_autocomplete.getSearchHistory();
-      if (searchHistory == null) {
-        searchHistory = [value];
-      }
-      else {
-        if ($.inArray(value, searchHistory) > -1) {
-          return;
-        }
-        if (searchHistory.length >= resultCount) {
-          searchHistory.pop();
-        }
-        searchHistory.unshift(value);
-      }
-      Drupal.behaviors.hel_tpm_search_autocomplete.setSearchHistory(searchHistory);
-    },
-
-    buildSearchHistory: function(form) {
-      let history = this.getSearchHistory();
-      let content = '';
-      let i = 0;
-      if (history != null && history.length > 0) {
-        $.each(history, function(key, value) {
-          let val = value.escapeHTML();
-          content +='<span class="suggestion-item word-suggestion" tabindex="0" value="' + val + '">' + val + '</span>';
-          i++;
-        });
-      }
-      $('.search-history .item-list', form).html(content);
-    },
-
-    handleSelectionEvents: function(form) {
-      let context = $(form).closest('form');
-      $('.word-suggestion', form)
-        .keypress(function (ev) {
-          let keycode = (ev.keyCode ? ev.keyCode : ev.which);
-          if (keycode === '13') {
-            fnc.call(this, ev);
-          }
-          Drupal.behaviors.hel_tpm_search_autocomplete.submitSelection($(this).attr('value'), context);
-        })
-        .on("mousedown", function (ev) {
-          ev.stopPropagation();
-        })
-        .click(function (ev) {
-          Drupal.behaviors.hel_tpm_search_autocomplete.submitSelection($(this).attr('value'), context);
-          $(context).find('[id^="edit-submit-"]').click();
-        });
-    },
-
-    buildSuggestions: function(form, data, term) {
-      let searchList = $('.service-list .item-list');
-      let suggestionList = $('.suggestions .item-list');
-      if (term.length <= 0) {
-        jQuery(searchList, form).html('');
-        jQuery(suggestionList, form).html('');
+      const searchHistory = this.getSearchHistory();
+      if (searchHistory.indexOf(value) > -1) {
         return;
       }
-      let services = '';
-      let suggestions = '';
-      let i = 0;
-      for(;data[i];) {
-        if (data[i]['url']) {
-          services += '<span class="suggestion-item"><a href="' + data[i]['url'].escapeHTML() + '">' + data[i]['value'].escapeHTML() + "</a></span>";
-        }
-        else {
-          suggestions += '<span class="suggestion-item word-suggestion" value="' + data[i]['value'].escapeHTML() + '">' + data[i]['label'].replace(/<\!--.*?-->/g, "") + '</span>';
-        }
-        i++;
-      }
-
-      jQuery(searchList, form).html(services);
-      jQuery(suggestionList, form).html(suggestions);
+      searchHistory.unshift(value);
+      this.setSearchHistory(searchHistory.slice(0, resultCount));
     },
 
-    showHideAutocomplete: function(input, context) {
-      let searchWrapper = '.search-history-wrapper';
-      let autocompleteWrapper = '.hel-search-autocomplete';
-      let searchDropdownWrapper = '.search-dropdown-wrapper';
-      if ($(input).val().length <= 2) {
-        $(searchWrapper, context).show();
-        $(searchDropdownWrapper, context).show();
-        $(autocompleteWrapper, context).hide();
-      }
-      else {
-        $(searchWrapper, context).hide();
-        $(searchDropdownWrapper, context).show();
-        $(autocompleteWrapper, context).show();
-      }
+    buildSearchHistory: function ($wrapper) {
+      const items = this.getSearchHistory().map(function (value) {
+        return wordSuggestion(value).text(value);
+      });
+      $wrapper.find('.search-history .item-list').empty().append(items);
+    },
 
-      $(document).keyup(function(e) {
-        if (!(e.keyCode !== 6)) {
+    buildSuggestions: function ($wrapper, data) {
+      const services = [];
+      const suggestions = [];
+      (Array.isArray(data) ? data : []).forEach(function (item) {
+        if (!item || typeof item.value !== 'string') {
           return;
         }
-        let target = $(e.target);
-        if(!target.closest('.search-autocomplete-wrapper').length &&
-          $('.search-autocomplete-wrapper').is(":visible")) {
-          $(searchDropdownWrapper).hide();
-          // Remove autocomplete-open class.
-          $(input).removeClass('autocomplete-open');
+        if (item.url) {
+          // The value is generated from rendered (escaped) markup, decode it
+          // so it is not double-escaped when inserted as text.
+          const link = $('<a></a>').attr('href', item.url).text(decodeEntities(item.value));
+          services.push($('<span class="suggestion-item"></span>').append(link));
+        }
+        else {
+          // The label is markup rendered and escaped by Drupal on the server.
+          const label = String(item.label || '').replace(/<!--[\s\S]*?-->/g, '');
+          suggestions.push(wordSuggestion(item.value).html(label));
         }
       });
-
-      // Handle click events outside of search element.
-      $(document).click(function(event) {
-        let target = $(event.target);
-        if(!target.closest('.search-autocomplete-wrapper').length &&
-          $('.search-autocomplete-wrapper').is(":visible")) {
-          $(searchDropdownWrapper).hide();
-          // Remove autocomplete-open class.
-          $(input).removeClass('autocomplete-open');
-        }
-      });
+      $wrapper.find('.service-list .item-list').empty().append(services);
+      $wrapper.find('.suggestions .item-list').empty().append(suggestions);
     },
 
-    submitAjax: function(term, context) {
-      jQuery.ajax({
-        dataType: "json",
-        url: drupalSettings.path.baseUrl + drupalSettings.path.pathPrefix + "search_api_autocomplete/solr_service_search",
-        data: { q: term },
-        success: function (data) {
-          Drupal.behaviors.hel_tpm_search_autocomplete.buildSuggestions(context, data, term);
-          Drupal.behaviors.hel_tpm_search_autocomplete.addTabIndex(context);
-          Drupal.behaviors.hel_tpm_search_autocomplete.handleSelectionEvents(context);
-        }
-      });
+    clearSuggestions: function ($wrapper) {
+      $wrapper.find('.service-list .item-list, .suggestions .item-list').empty();
     },
 
-    createAutocomplete(element, form) {
-      let context = $(element).closest(form);
-      let term = $(element).val();
-      Drupal.behaviors.hel_tpm_search_autocomplete.buildSearchHistory(form);
-      Drupal.behaviors.hel_tpm_search_autocomplete.showHideAutocomplete(element, context);
-      if (term.length >= 3) {
-        Drupal.behaviors.hel_tpm_search_autocomplete.submitAjax(term, context);
+    showAutocomplete: function ($wrapper, term) {
+      const showSuggestions = term.length >= minLength;
+      $wrapper.find(historySelector).toggle(!showSuggestions);
+      $wrapper.find(autocompleteSelector).toggle(showSuggestions);
+      $wrapper.find(dropdownSelector).show();
+    },
+
+    hideAutocomplete: function ($wrapper) {
+      $wrapper.find(dropdownSelector).hide();
+      $wrapper.find(inputSelector).removeClass('autocomplete-open');
+    },
+
+    submitSelection: function ($wrapper, value) {
+      const $form = $wrapper.closest('form');
+      $form.find(inputSelector).val(value);
+      $form.find('[id^="edit-submit-"]').first().trigger('click');
+    },
+
+    fetchSuggestions: function ($wrapper, term) {
+      const self = this;
+      const previous = $wrapper.data('helTpmSearchXhr');
+      if (previous) {
+        previous.abort();
       }
-      Drupal.behaviors.hel_tpm_search_autocomplete.handleSelectionEvents(context);
-    },
-
-    attach: function (context, settings) {
-      const form = $('.search-autocomplete-wrapper');
-      const searchFieldSelector = 'input[name="search_api_fulltext"]';
-
-      $(searchFieldSelector, form)
-        .focus(function () {
-          // Don't recreate autocomplete element if it is already open.
-          if ($(this).hasClass('autocomplete-open')) {
+      const xhr = $.ajax({
+        dataType: 'json',
+        url: drupalSettings.path.baseUrl + drupalSettings.path.pathPrefix + 'search_api_autocomplete/solr_service_search',
+        data: {q: term},
+        success: function (data) {
+          // Ignore responses for a term the user has already changed.
+          if ($wrapper.find(inputSelector).val() !== term) {
             return;
           }
-          $(this).addClass('autocomplete-open');
-          Drupal.behaviors.hel_tpm_search_autocomplete.createAutocomplete(this, form);
-        })
-        .keyup(Drupal.debounce(function() {
-          Drupal.behaviors.hel_tpm_search_autocomplete.createAutocomplete(this, form);
-        }, 200));
+          self.buildSuggestions($wrapper, data);
+        },
+        complete: function () {
+          if ($wrapper.data('helTpmSearchXhr') === xhr) {
+            $wrapper.removeData('helTpmSearchXhr');
+          }
+        }
+      });
+      $wrapper.data('helTpmSearchXhr', xhr);
+    },
+
+    createAutocomplete: function ($wrapper) {
+      const term = $wrapper.find(inputSelector).val() || '';
+      this.buildSearchHistory($wrapper);
+      this.showAutocomplete($wrapper, term);
+      if (term.length >= minLength) {
+        this.fetchSuggestions($wrapper, term);
+      }
+      else if (term.length === 0) {
+        this.clearSuggestions($wrapper);
+      }
+    },
+
+    attach: function (context) {
+      const self = this;
+      once('hel-tpm-search-autocomplete', wrapperSelector, context).forEach(function (wrapper) {
+        const $wrapper = $(wrapper);
+        const debouncedCreate = Drupal.debounce(function () {
+          self.createAutocomplete($wrapper);
+        }, 200);
+
+        $wrapper.find(inputSelector)
+          .on('focus', function () {
+            // Don't recreate autocomplete element if it is already open.
+            if ($(this).hasClass('autocomplete-open')) {
+              return;
+            }
+            $(this).addClass('autocomplete-open');
+            self.createAutocomplete($wrapper);
+          })
+          .on('keyup', function (event) {
+            if (event.key === 'Escape' || event.key === 'Tab') {
+              return;
+            }
+            $(this).addClass('autocomplete-open');
+            debouncedCreate();
+          });
+
+        $wrapper
+          .on('keydown', function (event) {
+            if (event.key === 'Escape') {
+              self.hideAutocomplete($wrapper);
+              // Mark as open first so the focus handler doesn't reopen it.
+              $wrapper.find(inputSelector).addClass('autocomplete-open').trigger('focus');
+            }
+          })
+          .on('mousedown', '.word-suggestion', function (event) {
+            event.stopPropagation();
+          })
+          .on('click', '.word-suggestion', function () {
+            self.submitSelection($wrapper, $(this).attr('value'));
+          })
+          .on('keydown', '.word-suggestion', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              self.submitSelection($wrapper, $(this).attr('value'));
+            }
+          });
+      });
+
+      // Close open dropdowns on clicks or focus moves outside of them.
+      once('hel-tpm-search-autocomplete-document', 'html', context).forEach(function () {
+        $(document).on('click keyup', function (event) {
+          $(wrapperSelector).each(function () {
+            if (!this.contains(event.target)) {
+              self.hideAutocomplete($(this));
+            }
+          });
+        });
+      });
     }
   };
 
-  var __entityMap = {
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': '&quot;',
-    "'": '&#39;',
-    "/": '&#x2F;'
-  };
-
-  String.prototype.escapeHTML = function() {
-    return String(this).replace(/[&<>"'\/]/g, function (s) {
-      return __entityMap[s];
-    });
-  }
-
-})(jQuery, Drupal, drupalSettings);
+})(jQuery, Drupal, drupalSettings, once);
