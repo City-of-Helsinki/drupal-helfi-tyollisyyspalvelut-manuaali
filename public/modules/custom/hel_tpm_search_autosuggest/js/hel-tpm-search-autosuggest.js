@@ -207,13 +207,22 @@
           self.createAutocomplete($wrapper);
         }, 200);
 
-        $wrapper.find(inputSelector)
-          .on('focus', function () {
-            // Don't recreate autocomplete element if it is already open.
-            if ($(this).hasClass('autocomplete-open')) {
+        const $input = $wrapper.find(inputSelector);
+        // Set while Escape moves focus back to the input, so that the focus
+        // doesn't reopen the dropdown it just closed.
+        let suppressOpen = false;
+
+        $input
+          .on('focus click', function () {
+            if (suppressOpen) {
+              suppressOpen = false;
               return;
             }
-            $(this).addClass('autocomplete-open');
+            // Don't recreate autocomplete element if it is already open.
+            if ($input.hasClass('autocomplete-open')) {
+              return;
+            }
+            $input.addClass('autocomplete-open');
             self.createAutocomplete($wrapper);
           })
           .on('keyup', function (event) {
@@ -228,8 +237,11 @@
           .on('keydown', function (event) {
             if (event.key === 'Escape') {
               self.hideAutocomplete($wrapper);
-              // Mark as open first so the focus handler doesn't reopen it.
-              $wrapper.find(inputSelector).addClass('autocomplete-open').trigger('focus');
+              if (document.activeElement !== $input[0]) {
+                suppressOpen = true;
+                $input[0].focus();
+                suppressOpen = false;
+              }
             }
           })
           .on('mousedown', '.word-suggestion', function (event) {
