@@ -1,0 +1,31 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for Helsinki TPM search.
+ */
+
+declare(strict_types=1);
+
+/**
+ * Remove the retired group priority boost from the search indexes.
+ *
+ * The boost's field and processor are gone from the code, so Search API
+ * fails on the stored index config before the config import that removes
+ * them can run. Raw config is edited, the index entities can not be loaded
+ * yet. The config import removes the group field itself.
+ */
+function hel_tpm_search_update_11001(): void {
+  $config_factory = \Drupal::configFactory();
+  foreach (['service_search_index', 'service_search_solr_index'] as $id) {
+    $config = $config_factory->getEditable('search_api.index.' . $id);
+    if ($config->isNew()) {
+      continue;
+    }
+    $config->clear('field_settings.hel_tpm_priority_boost');
+    $config->clear('processor_settings.service_processor');
+    $modules = $config->get('dependencies.module') ?? [];
+    $config->set('dependencies.module', array_values(array_diff($modules, ['hel_tpm_search'])));
+    $config->save(TRUE);
+  }
+}

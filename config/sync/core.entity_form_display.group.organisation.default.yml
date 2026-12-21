@@ -3,7 +3,6 @@ langcode: fi
 status: true
 dependencies:
   config:
-    - field.field.group.organisation.field_group_prioritise_in_search
     - group.type.organisation
   module:
     - field_group
@@ -12,7 +11,6 @@ third_party_settings:
     group_left_column:
       children:
         - label
-        - field_group_prioritise_in_search
       label: ''
       region: content
       parent_name: ''
@@ -46,13 +44,6 @@ targetEntityType: group
 bundle: organisation
 mode: default
 content:
-  field_group_prioritise_in_search:
-    type: boolean_checkbox
-    weight: 2
-    region: content
-    settings:
-      display_label: true
-    third_party_settings: {  }
   label:
     type: string_textfield
     weight: 1
