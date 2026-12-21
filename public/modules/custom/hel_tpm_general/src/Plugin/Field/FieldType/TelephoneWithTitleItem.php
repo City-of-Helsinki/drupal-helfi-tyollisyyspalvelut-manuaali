@@ -6,6 +6,7 @@ namespace Drupal\hel_tpm_general\Plugin\Field\FieldType;
 
 use Drupal\Core\Config\Entity\ThirdPartySettingsInterface;
 use Drupal\Core\Field\Attribute\FieldType;
+use Drupal\Core\Field\FieldConfigInterface;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Field\FieldItemBase;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
@@ -269,7 +270,7 @@ class TelephoneWithTitleItem extends FieldItemBase {
         ]),
       ],
     ];
-    if ($this->getSetting('title_required')) {
+    if ($this->isTitleAlwaysRequired()) {
       $properties['title']['NotBlank'] = [
         'message' => $this->t('%name: %label is required.', [
           '%name' => $field_label,
@@ -283,6 +284,28 @@ class TelephoneWithTitleItem extends FieldItemBase {
     ]);
 
     return $constraints;
+  }
+
+  /**
+   * Checks whether the title is required on every save.
+   *
+   * A field required on publish (require_on_publish module) may be saved
+   * without a title in an unpublished state, e.g. as a draft. The title is
+   * then required only on publish, which is checked by the require on publish
+   * constraint validator.
+   *
+   * @return bool
+   *   TRUE if the title is required on every save.
+   *
+   * @see \Drupal\service_manual_workflow\Plugin\Validation\Constraint\ServiceRequireOnPublishConstraintValidator
+   */
+  public function isTitleAlwaysRequired(): bool {
+    if (!$this->getSetting('title_required')) {
+      return FALSE;
+    }
+    $definition = $this->getFieldDefinition();
+    return !($definition instanceof FieldConfigInterface
+      && $definition->getThirdPartySetting('require_on_publish', 'require_on_publish', FALSE));
   }
 
   /**
