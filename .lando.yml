@@ -52,12 +52,23 @@ services:
     type: elasticsearch:7
     portforward: true
     mem: 1025m
+  # Lando's solr:9 service type calls gosu, which the official Solr 9 image
+  # no longer ships, so Solr runs from the official image as a compose service.
   solr:
-    type: solr:8
-    core: solr
-    portforward: true
-    config:
-      dir: ./.solr/core
+    type: compose
+    services:
+      image: solr:9
+      # Lando replaces the image entrypoint, so call it explicitly: it runs
+      # init-var-solr, which creates /var/solr/data.
+      command: docker-entrypoint.sh solr-precreate solr /solr-conf
+      environment:
+        # Solr 9.8+ ignores <lib> directives; ICU collation needs analysis-extras.
+        # Keep in sync with docker/solr/Dockerfile.
+        SOLR_MODULES: "analysis-extras"
+      volumes:
+        - ./.solr/core:/solr-conf/conf
+      ports:
+        - "8983"
   node:
     type: node:24
   database:
