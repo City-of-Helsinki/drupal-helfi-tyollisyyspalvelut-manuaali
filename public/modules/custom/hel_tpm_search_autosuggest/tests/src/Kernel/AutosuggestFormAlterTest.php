@@ -82,6 +82,9 @@ final class AutosuggestFormAlterTest extends KernelTestBase {
 
   /**
    * Tests that the exposed filters keep the order of the view's filters.
+   *
+   * The hidden status filter sits between the two exposed ones and must not
+   * take a weight.
    */
   public function testFieldWeights(): void {
     $form = $this->buildExposedForm('solr_service_search');
