@@ -195,7 +195,10 @@ class ViewsExposedEmbedFieldFormatterTest extends ViewsExposedEmbedKernelTestBas
       'exposed_filters' => ['type' => 'type', 'name' => 0],
     ]);
 
-    $this->assertSame(['type' => ['bar']], $this->presetArgument($build[0]));
+    // The visitor's choice filters the first render only. The view arguments
+    // travel back on AJAX requests and override the exposed input there, so
+    // they must not carry it, or later filter changes would be ignored.
+    $this->assertSame([], $this->presetArgument($build[0]));
     // A value chosen by the visitor must not hide the filter.
     $this->assertArrayHasKey('exposed_filters', $build[0]);
     $this->assertNotFalse($build[0]['exposed_filters']['type']['#access'] ?? TRUE);
@@ -214,7 +217,7 @@ class ViewsExposedEmbedFieldFormatterTest extends ViewsExposedEmbedKernelTestBas
       'exposed_filters' => ['name' => 'name'],
     ]);
 
-    $this->assertSame(['name' => 'Bar'], $this->presetArgument($build[0]));
+    $this->assertSame([], $this->presetArgument($build[0]));
     $output = (string) $this->render($build);
     $this->assertStringContainsString('Bar item', $output);
     $this->assertStringNotContainsString('Foo item', $output);
@@ -274,12 +277,10 @@ class ViewsExposedEmbedFieldFormatterTest extends ViewsExposedEmbedKernelTestBas
       'exposed_filters' => ['type' => 'type', 'name' => 'name'],
     ]);
 
-    // The value is kept as data, but encoded so that it can not break out of
-    // the JSON argument when it ends up in drupalSettings.
+    // Visitor input never reaches the JSON argument in drupalSettings.
     $argument = end($build[0]['#arguments']);
     $this->assertStringNotContainsString('<script>', $argument);
-    $this->assertStringNotContainsString('"><', $argument);
-    $this->assertSame(['name' => $payload], $this->presetArgument($build[0]));
+    $this->assertSame([], $this->presetArgument($build[0]));
 
     $output = (string) $this->render($build);
     $this->assertStringNotContainsString('<script>alert("xss")</script>', $output);
