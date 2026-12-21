@@ -1,0 +1,10 @@
+name: 'Helsinki TPM search autosuggest test'
+type: module
+description: 'A stand-in service search view and a stub autocomplete endpoint for testing hel_tpm_search_autosuggest without Solr.'
+package: Testing
+hidden: true
+core_version_requirement: ^11.2
+dependencies:
+  - drupal:user
+  - drupal:views
+  - hel_tpm_search_autosuggest:hel_tpm_search_autosuggest
