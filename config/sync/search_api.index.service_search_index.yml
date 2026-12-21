@@ -14,7 +14,6 @@ dependencies:
     - field.storage.paragraph.field_service_location
   module:
     - content_moderation
-    - hel_tpm_search
     - node
     - paragraphs
     - search_api_solr
@@ -98,11 +97,6 @@ field_settings:
     dependencies:
       config:
         - field.storage.node.field_service_time_and_location
-  hel_tpm_priority_boost:
-    label: 'HEL TPM group priority boost'
-    datasource_id: 'entity:node'
-    property_path: hel_tpm_priority_boost
-    type: boolean
   moderation_state:
     label: 'Moderation state'
     datasource_id: 'entity:node'
@@ -237,7 +231,6 @@ processor_settings:
       - title
   language_with_fallback: {  }
   rendered_item: {  }
-  service_processor: {  }
   solr_date_range: {  }
   stemmer:
     weights:

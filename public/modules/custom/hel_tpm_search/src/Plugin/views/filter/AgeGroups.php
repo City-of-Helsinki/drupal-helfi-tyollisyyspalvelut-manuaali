@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\hel_tpm_search\Plugin\views\filter;
 
 use Drupal\search_api\Plugin\views\filter\SearchApiFilterTrait;
+use Drupal\views\Attribute\ViewsFilter;
 use Drupal\views\Plugin\views\display\DisplayPluginBase;
 use Drupal\views\Plugin\views\filter\ManyToOne;
 use Drupal\views\ViewExecutable;
@@ -13,9 +14,8 @@ use Drupal\views\ViewExecutable;
  * Filter services by age groups.
  *
  * @ingroup views_filter_handlers
- *
- * @ViewsFilter("age_groups_filter")
  */
+#[ViewsFilter('age_groups_filter')]
 class AgeGroups extends ManyToOne {
   use SearchApiFilterTrait;
 
