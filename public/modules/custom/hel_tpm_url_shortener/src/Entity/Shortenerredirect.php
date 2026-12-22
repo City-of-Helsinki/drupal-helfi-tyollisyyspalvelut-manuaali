@@ -4,6 +4,7 @@ namespace Drupal\hel_tpm_url_shortener\Entity;
 
 use Drupal\Core\Entity\ContentEntityBase;
 use Drupal\Core\Entity\EntityChangedTrait;
+use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
@@ -80,6 +81,31 @@ class Shortenerredirect extends ContentEntityBase implements ShortenerredirectIn
   }
 
   /**
+   * Removes the 'internal:' prefix the link widget adds to a short path.
+   *
+   * @param string $uri
+   *   The short path as stored or entered.
+   *
+   * @return string
+   *   The path as matched against the request, for example /abc123.
+   */
+  public static function normalizeShortPath(string $uri): string {
+    return str_starts_with($uri, 'internal:') ? substr($uri, strlen('internal:')) : $uri;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function preSave(EntityStorageInterface $storage) {
+    parent::preSave($storage);
+    // The redirect subscriber matches the stored value against the request
+    // path, so it must be stored without the prefix the link widget adds.
+    if (!$this->get('shortened_link')->isEmpty()) {
+      $this->get('shortened_link')->uri = static::normalizeShortPath((string) $this->get('shortened_link')->uri);
+    }
+  }
+
+  /**
    * Short url getter.
    *
    * @return string
@@ -130,6 +156,7 @@ class Shortenerredirect extends ContentEntityBase implements ShortenerredirectIn
         'link_type' => LinkItemInterface::LINK_GENERIC,
         'title' => DRUPAL_DISABLED,
       ])
+      ->addConstraint('ShortenedLink')
       ->setDisplayOptions('form', [
         'type' => 'link',
         'weight' => -4,
