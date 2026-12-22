@@ -1,6 +1,10 @@
 (function ($, Drupal, drupalSettings) {
   Drupal.AjaxCommands.prototype.shortUrlCommand = function(ajax, data, status) {
     let form = ajax.$form;
+    if (!data.shortUrl) {
+      showPopup(Drupal.t('Copying link failed'), form);
+      return false;
+    }
     let copied = navigator.clipboard
       .writeText(data.shortUrl)
       .then(() => {

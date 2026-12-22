@@ -5,7 +5,6 @@ namespace Drupal\hel_tpm_url_shortener\Form;
 use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Url;
 use Drupal\hel_tpm_url_shortener\Ajax\ShortUrlCommand;
 use Drupal\hel_tpm_url_shortener\ShortUrlService;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -55,7 +54,6 @@ class ShortenUrlLinkForm extends FormBase {
     $element['current_path'] = [
       '#type' => 'hidden',
       '#attributes' => ['class' => ['current-path']],
-      '#disabled' => TRUE,
       '#attached' => [
         'library' => [
           'hel_tpm_url_shortener/url_shortener',
@@ -116,9 +114,7 @@ class ShortenUrlLinkForm extends FormBase {
   /**
    * {@inheritdoc}
    */
-  public function submitForm(array &$form, FormStateInterface $form_state) {
-    return $form['wrapper'];
-  }
+  public function submitForm(array &$form, FormStateInterface $form_state) {}
 
   /**
    * Handles AJAX submission for the form.
@@ -132,27 +128,12 @@ class ShortenUrlLinkForm extends FormBase {
    *   An AJAX response with commands to process the shortened URL.
    */
   public function customSubmitAjax(array &$form, FormStateInterface $form_state) {
-    $path = $this->getCurrentPath($form_state);
+    $path = (string) $form_state->getValue('current_path');
     $url = $this->urlShortener->generateShortLink($path);
     $response = new AjaxResponse();
-    $response->addCommand(new ShortUrlCommand($url->getShortUrl()));
+    // An empty URL tells the JavaScript that no link could be created.
+    $response->addCommand(new ShortUrlCommand($url ? $url->getShortUrl() : ''));
     return $response;
-  }
-
-  /**
-   * Retrieves the current path based on the form state.
-   *
-   * @param \Drupal\Core\Form\FormStateInterface $form_state
-   *   The form state object containing the current form's data.
-   *
-   * @return string
-   *   The translated URL string derived from the current path.
-   */
-  protected function getCurrentPath(FormStateInterface $form_state) {
-    $path = $form_state->getValue('current_path');
-    $url = Url::fromUserInput($path);
-    return $url->toString();
-
   }
 
 }
