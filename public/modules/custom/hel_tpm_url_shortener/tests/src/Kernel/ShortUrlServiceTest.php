@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\hel_tpm_url_shortener\Kernel;
 
+use Drupal\hel_tpm_url_shortener\Entity\Shortenerredirect;
 use Drupal\hel_tpm_url_shortener\ShortUrlService;
 use Drupal\KernelTests\KernelTestBase;
 
@@ -52,6 +53,36 @@ final class ShortUrlServiceTest extends KernelTestBase {
 
     $this->assertNotFalse($link);
     $this->assertSame('/user/login', $link->getRedirectSource());
+  }
+
+  /**
+   * A generated code that is already in use is replaced with a new one.
+   */
+  public function testClashingCodeIsRegenerated(): void {
+    Shortenerredirect::create([
+      'redirect_source' => '/other-page',
+      'shortened_link' => '/AbC12x',
+    ])->save();
+
+    $service = new SequenceShortUrlService(
+      $this->container->get('entity_type.manager'),
+      $this->container->get('request_stack'),
+    );
+    $service->codes = ['AbC12x', 'XyZ98q'];
+    $link = $service->generateShortLink('/user/login');
+
+    $this->assertSame('/XyZ98q', $link->get('shortened_link')->uri);
+  }
+
+  /**
+   * Generated codes have six characters with a lowercase, uppercase and digit.
+   */
+  public function testGeneratedCodeFormat(): void {
+    $generate = new \ReflectionMethod(ShortUrlService::class, 'generateRandomString');
+    for ($i = 0; $i < 50; $i++) {
+      $code = $generate->invoke($this->shortUrlService);
+      $this->assertMatchesRegularExpression('#^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])[A-Za-z0-9]{6}$#', $code);
+    }
   }
 
   /**
