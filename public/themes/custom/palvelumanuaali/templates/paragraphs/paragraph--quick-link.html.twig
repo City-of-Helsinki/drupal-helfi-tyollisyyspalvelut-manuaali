@@ -42,11 +42,6 @@
     paragraph.bundle|clean_class
   ]
 %}
-{% if quick_link.external %}
-  {% set icon_name = 'arrow-right-2-ext' %}
-{% else %}
-  {% set icon_name = 'arrow-right-2' %}
-{% endif %}
 <a
     href="{{ quick_link.url }}"
     title="{{ quick_link.attributes.title }}"
@@ -55,11 +50,12 @@
     {% if quick_link.external %}
       target="_blank"
     {% endif %}
-    class="quick-link add--break-word add--hyphen card--default-hover">
-  {{ content|without('field_link') }}
-  {% include "@atoms/images/icons/_icon.twig" with {
-    icon_base_class: 'icon',
-    icon_name: icon_name,
-    icon_modifiers: ['small'],
-  } %}
+    class="quick-link quick-link--{{ quick_link.color }} add--break-word add--hyphen card--default-hover">
+  <div class="quick-link__icon">
+    {% if quick_link.icon_url %}
+      <img src="{{ quick_link.icon_url }}" alt="" width="48" height="48">
+    {% endif %}
+  </div>
+  {{ content|without('field_link', 'field_background_color', 'field_icon') }}
+  <span class="quick-link__arrow{{ quick_link.external ? ' quick-link__arrow--external' }}" aria-hidden="true"></span>
 </a>

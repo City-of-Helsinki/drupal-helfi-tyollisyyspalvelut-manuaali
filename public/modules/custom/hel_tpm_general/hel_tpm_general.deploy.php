@@ -43,3 +43,30 @@ function hel_tpm_general_deploy_0002(array &$sandbox): void {
       ->execute();
   }
 }
+
+/**
+ * Map removed quick link icons to the new two-color icon set.
+ */
+function hel_tpm_general_deploy_0003(array &$sandbox): void {
+  $database = \Drupal::database();
+
+  $map = [
+    'bookhouse' => 'book',
+    'checklist' => 'questionnaire',
+    'favorites' => 'basket-favorite',
+  ];
+
+  foreach (['paragraph__field_icon', 'paragraph_revision__field_icon'] as $table) {
+    foreach ($map as $old => $new) {
+      $database->update($table)
+        ->fields(['field_icon_value' => $new])
+        ->condition('field_icon_value', $old)
+        ->execute();
+    }
+  }
+
+  // Values were changed directly in the database, so clear the cached
+  // paragraph entities and rendered output.
+  \Drupal::entityTypeManager()->getStorage('paragraph')->resetCache();
+  \Drupal::service('cache_tags.invalidator')->invalidateTags(['rendered']);
+}
