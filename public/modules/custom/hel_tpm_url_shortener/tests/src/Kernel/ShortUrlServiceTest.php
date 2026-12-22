@@ -56,6 +56,43 @@ final class ShortUrlServiceTest extends KernelTestBase {
   }
 
   /**
+   * A link whose target was changed is not reused for its old target.
+   */
+  public function testRetargetedLinkIsNotReusedForOldTarget(): void {
+    $original = $this->shortUrlService->generateShortLink('/user/login');
+    $original->set('redirect_source', '/user/password');
+    $original->save();
+
+    $link = $this->shortUrlService->generateShortLink('/user/login');
+
+    $this->assertNotEquals($original->id(), $link->id());
+    $this->assertSame('/user/login', $link->getRedirectSource());
+  }
+
+  /**
+   * The post-update fixes links whose target was changed before the fix.
+   */
+  public function testPostUpdateFixesStaleHashes(): void {
+    $original = $this->shortUrlService->generateShortLink('/user/login');
+    // Simulate a target changed in the admin form before preSave updated the
+    // hash: the hash still belongs to /user/login.
+    $this->container->get('database')->update('shortenerredirect')
+      ->fields(['redirect_source__path' => '/user/password'])
+      ->condition('id', $original->id())
+      ->execute();
+    $this->container->get('entity_type.manager')->getStorage('shortenerredirect')->resetCache();
+
+    $this->container->get('module_handler')->loadInclude('hel_tpm_url_shortener', 'php', 'hel_tpm_url_shortener.post_update');
+    $sandbox = [];
+    do {
+      hel_tpm_url_shortener_post_update_recompute_hashes($sandbox);
+    } while (($sandbox['#finished'] ?? 1) < 1);
+
+    $link = $this->shortUrlService->generateShortLink('/user/login');
+    $this->assertNotEquals($original->id(), $link->id());
+  }
+
+  /**
    * A generated code that is already in use is replaced with a new one.
    */
   public function testClashingCodeIsRegenerated(): void {

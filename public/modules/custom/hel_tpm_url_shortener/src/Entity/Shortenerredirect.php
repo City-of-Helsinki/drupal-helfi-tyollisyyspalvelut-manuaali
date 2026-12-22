@@ -103,6 +103,9 @@ class Shortenerredirect extends ContentEntityBase implements ShortenerredirectIn
     if (!$this->get('shortened_link')->isEmpty()) {
       $this->get('shortened_link')->uri = static::normalizeShortPath((string) $this->get('shortened_link')->uri);
     }
+    // ShortUrlService finds an existing link for a page by this hash, so it
+    // must follow the target when the target is changed in the admin form.
+    $this->set('hash', md5((string) $this->getRedirectSource()));
   }
 
   /**
