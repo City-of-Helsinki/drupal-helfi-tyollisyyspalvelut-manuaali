@@ -178,7 +178,7 @@ original page.
 * tests/src/Kernel/ShortenerredirectListBuilderTest.php
   * src/ShortenerredirectListBuilder.php
     * The collection page lists every short link with its ID linking to
-      the link, created and updated dates, edit and delete operations
+      the link, short path, target page, created and updated dates, edit and delete operations
       that return to the list, and the total count.
 * tests/src/Nightwatch/Tests/copyLinkTest.js
   (`lando nightwatch --tag hel_tpm_url_shortener`)

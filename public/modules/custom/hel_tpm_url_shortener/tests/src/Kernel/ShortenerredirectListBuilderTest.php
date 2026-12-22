@@ -79,9 +79,15 @@ final class ShortenerredirectListBuilderTest extends KernelTestBase {
     $build = $list_builder->render();
     $html = (string) $this->container->get('renderer')->renderInIsolation($build);
 
-    foreach (['ID', 'Created', 'Updated', 'Operations'] as $header) {
+    foreach (['ID', 'Short path', 'Target page', 'Created', 'Updated', 'Operations'] as $header) {
       $this->assertStringContainsString('>' . $header . '<', $html);
     }
+
+    // Admins can tell the links apart without opening each one.
+    $this->assertStringContainsString('<td>/AbC12x</td>', $html);
+    $this->assertStringContainsString('<td>/first-page</td>', $html);
+    $this->assertStringContainsString('<td>/XyZ34q</td>', $html);
+    $this->assertStringContainsString('<td>/second-page</td>', $html);
 
     foreach ($this->links as $link) {
       $id = $link->id();
