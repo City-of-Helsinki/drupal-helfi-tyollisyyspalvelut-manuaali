@@ -65,7 +65,7 @@ class ShortUrlAjaxController extends ControllerBase implements ContainerInjectio
    *   or an empty array if the current path is not provided.
    */
   public function createShortUrl($param = NULL) {
-    $current = $this->request->query->get('current_path');
+    $current = $this->request->request->get('current_path');
     if (empty($current)) {
       return new JsonResponse([]);
     }

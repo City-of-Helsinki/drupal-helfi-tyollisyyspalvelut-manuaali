@@ -47,7 +47,7 @@ final class ShortUrlAjaxControllerTest extends KernelTestBase {
    * Calls the controller with the given current_path query value.
    */
   private function callController(string $current_path): JsonResponse {
-    $request = Request::create('/hel_tpm_url_shortener/ajax/url-shortener', 'GET', ['current_path' => $current_path]);
+    $request = Request::create('/hel_tpm_url_shortener/ajax/url-shortener', 'POST', ['current_path' => $current_path]);
     $request->setSession(new Session(new MockArraySessionStorage()));
     $this->container->get('request_stack')->push($request);
     return ShortUrlAjaxController::create($this->container)->createShortUrl();

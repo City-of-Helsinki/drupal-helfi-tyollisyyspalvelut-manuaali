@@ -70,12 +70,19 @@
       createLink.click(function (event) {
         event.preventDefault();
         let form = $(this, context).closest('.shorten-link');
-         $.ajax({
-          'url': $(this).attr('data-ajax-url'),
-          'data': {
-            current_path: current_path
-          },
-          'success': function (data) {
+        let ajaxUrl = $(this).attr('data-ajax-url');
+        // The endpoint requires POST with a CSRF token.
+        $.get(Drupal.url('session/token')).then(function (token) {
+          return $.ajax({
+            'url': ajaxUrl,
+            'type': 'POST',
+            'headers': {'X-CSRF-Token': token},
+            'data': {
+              current_path: current_path
+            }
+          });
+        }).then(
+          function (data) {
             let link = data.data;
             navigator.clipboard
               .writeText(link)
@@ -90,10 +97,10 @@
                 showPopup(Drupal.t('Copying link failed'), form);
               });
           },
-          'error': function () {
+          function () {
             showPopup(Drupal.t('Copying link failed'), form);
           }
-        });
+        );
       });
 
       hideShortLink.click(function () {
