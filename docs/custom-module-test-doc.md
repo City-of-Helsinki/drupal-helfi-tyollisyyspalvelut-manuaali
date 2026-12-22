@@ -175,6 +175,11 @@ original page.
   * src/Entity/Shortenerredirect.php (admin_permission, admin routes)
     * Collection, add, view, edit and delete need the
       "access shortenerredirect overview" permission; others are denied.
+* tests/src/Kernel/ShortenerredirectListBuilderTest.php
+  * src/ShortenerredirectListBuilder.php
+    * The collection page lists every short link with its ID linking to
+      the link, created and updated dates, edit and delete operations
+      that return to the list, and the total count.
 * tests/src/Nightwatch/Tests/copyLinkTest.js
   (`lando nightwatch --tag hel_tpm_url_shortener`)
   * js/url_shortener.js, js/url_shortener_views.js
@@ -186,8 +191,6 @@ original page.
 * tests/src/Kernel/SequenceShortUrlService.php
   * Test helper that returns preset codes, used to force code clashes.
 ### Needs tests
-* src/ShortenerredirectListBuilder.php
-  * Functional: the collection page lists short links with their dates.
 * Not in use, not tested:
   * src/Plugin/Block/ShortenUrlLinkBlock.php (block is not placed)
   * src/Form/SettingsForm.php (base_url is not read anywhere)
