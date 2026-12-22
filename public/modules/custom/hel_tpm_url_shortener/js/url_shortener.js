@@ -1,4 +1,4 @@
-(function ($, Drupal, drupalSettings) {
+(function ($, Drupal, once) {
   Drupal.AjaxCommands.prototype.shortUrlCommand = function(ajax, data, status) {
     let form = ajax.$form;
     if (!data.shortUrl) {
@@ -72,26 +72,26 @@
    */
   Drupal.behaviors.url_shortener = {
     attach: function (context, settings) {
-      let createLink = $('.create-link', context);
-      let hideShortLink = $('.hide-short-link', context);
-      let shortLinkResult = $('.short-link-result', context);
-      // Update current path value.
-      $('.current-path', context).val(window.location.pathname + window.location.search);
-      // When current path is updated show create link
-      // When current path is updated remove previous short link.
-      this.showCreateLink(createLink);
-      this.hideShortLinkResult(shortLinkResult);
+      const behavior = this;
+      // once() per control group, so a re-attach does not add a second click
+      // handler. Elements are looked up inside each group, so several groups
+      // on one page do not affect each other.
+      once('url-shortener', '.shorten-link', context).forEach(function (wrapper) {
+        let createLink = $('.create-link', wrapper);
+        let hideShortLink = $('.hide-short-link', wrapper);
+        let shortLinkResult = $('.short-link-result', wrapper);
+        $('.current-path', wrapper).val(window.location.pathname + window.location.search);
+        behavior.showCreateLink(createLink);
+        behavior.hideShortLinkResult(shortLinkResult);
 
-      hideShortLink.click(function () {
-        Drupal.behaviors.url_shortener.hideShortLinkResult(shortLinkResult);
-        Drupal.behaviors.url_shortener.showCreateLink(createLink);
-        $(this).prop('hidden', true);
-        // Focus was on this button, so move it to the copy button.
-        createLink.trigger('focus');
+        hideShortLink.on('click', function () {
+          behavior.hideShortLinkResult(shortLinkResult);
+          behavior.showCreateLink(createLink);
+          $(this).prop('hidden', true);
+          // Focus was on this button, so move it to the copy button.
+          createLink.trigger('focus');
+        });
       });
-      $(document).ready(function () {
-
-      })
     },
 
     showCreateLink: function (createLink) {
@@ -111,5 +111,4 @@
 
     }
   }
-  // Argument passed from InvokeCommand.
-})(jQuery, Drupal, drupalSettings);
+})(jQuery, Drupal, once);

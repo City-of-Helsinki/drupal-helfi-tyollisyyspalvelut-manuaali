@@ -1,4 +1,4 @@
-(function ($, Drupal, drupalSettings) {
+(function ($, Drupal, once) {
 
   /**
    * Displays a popup with a provided message, attaching it to the given form.
@@ -39,95 +39,54 @@
   }
 
   /**
-   * Drupal behavior for URL shortener functionality.
+   * Copy link button on the search page.
    *
-   * This behavior is responsible for attaching functionality to shorten URLs
-   * on specific elements or pages within a Drupal site. It ensures that the
-   * defined behavior executes when the page loads or when new content is
-   * loaded via AJAX.
-   *
-   * @namespace
-   * @property {Object} attach - Method executed when this behavior is applied. This is typically invoked on page load or when content is added.
-   * @property {HTMLElement} attach.context - The current context in which the behavior is executed, provided by Drupal's framework.
-   * @property {Object} attach.settings - An object containing any settings or configuration needed for the behavior.
+   * The url_shortener behavior resets the controls and handles the hide
+   * button. This behavior only handles the search page copy button, which
+   * creates the link with its own request instead of a Drupal AJAX form.
    */
   Drupal.behaviors.url_shortener_views = {
-    attach: function (context, settings) {
-      let view = $('.views-exposed-form.bef-exposed-form', context);
-      let createLink = $('.create-link', view);
-      let hideShortLink = $('.hide-short-link', view);
-      let shortLinkResult = $('.short-link-result', view);
-      // Update current path value.
-      $('.current-path', view).val(window.location.pathname + window.location.search);
-      // When current path is updated show create link
-      // When current path is updated remove previous short link.
-      this.showCreateLink(createLink);
-      this.hideShortLinkResult(shortLinkResult);
-
-      let current_path = $('.current-path').val();
-
-      createLink.click(function (event) {
-        event.preventDefault();
-        let form = $(this, context).closest('.shorten-link');
-        let ajaxUrl = $(this).attr('data-ajax-url');
-        // The endpoint requires POST with a CSRF token.
-        $.get(Drupal.url('session/token')).then(function (token) {
-          return $.ajax({
-            'url': ajaxUrl,
-            'type': 'POST',
-            'headers': {'X-CSRF-Token': token},
-            'data': {
-              current_path: current_path
+    attach: function (context) {
+      // once() keeps re-attaches, such as after Views AJAX, from adding a
+      // second click handler.
+      once('url-shortener-views', '.hel-tpm-url-shortener-shorten-url-link-views .create-link', context).forEach(function (button) {
+        $(button).on('click', function (event) {
+          event.preventDefault();
+          let form = $(this).closest('.shorten-link');
+          let ajaxUrl = $(this).attr('data-ajax-url');
+          // Read the path on click, so a search changed after page load is used.
+          let currentPath = window.location.pathname + window.location.search;
+          // The endpoint requires POST with a CSRF token.
+          $.get(Drupal.url('session/token')).then(function (token) {
+            return $.ajax({
+              'url': ajaxUrl,
+              'type': 'POST',
+              'headers': {'X-CSRF-Token': token},
+              'data': {
+                current_path: currentPath
+              }
+            });
+          }).then(
+            function (data) {
+              let link = data.data;
+              navigator.clipboard
+                .writeText(link)
+                .then(() => {
+                  // On success mark the button and show a message.
+                  $('.create-link', form).addClass('active');
+                  showPopup(Drupal.t('Link copied.'), form);
+                })
+                .catch(() => {
+                  showShortUrl(link, form);
+                  showPopup(Drupal.t('Copying link failed'), form);
+                });
+            },
+            function () {
+              showPopup(Drupal.t('Copying link failed'), form);
             }
-          });
-        }).then(
-          function (data) {
-            let link = data.data;
-            navigator.clipboard
-              .writeText(link)
-              .then(() => {
-                // On success hide copy clipboard to button and create message.
-                $('.create-link', form).addClass('active');
-                showPopup(Drupal.t('Link copied.'), form);
-              })
-              .catch((e) => {
-                showShortUrl(link, form);
-                showPopup(Drupal.t('Copying link failed'), form);
-              });
-          },
-          function () {
-            showPopup(Drupal.t('Copying link failed'), form);
-          }
-        );
+          );
+        });
       });
-
-      hideShortLink.click(function () {
-        Drupal.behaviors.url_shortener.hideShortLinkResult(shortLinkResult);
-        Drupal.behaviors.url_shortener.showCreateLink(createLink);
-        $(this).prop('hidden', true);
-        // Focus was on this button, so move it to the copy button.
-        createLink.trigger('focus');
-      });
-
-
-    },
-
-    showCreateLink: function (createLink) {
-      createLink.prop('hidden', false);
-      createLink.removeClass('active');
-      createLink.attr('disabled', false);
-    },
-
-    hideCreateLink: function (createLink) {
-      createLink.removeClass('active');
-      createLink.prop('hidden', true);
-    },
-
-    hideShortLinkResult: function (shortLinkResult) {
-      shortLinkResult.prop('hidden', true);
-      $('.short-link', shortLinkResult).text('');
-
     }
-  }
-  // Argument passed from InvokeCommand.
-})(jQuery, Drupal, drupalSettings);
+  };
+})(jQuery, Drupal, once);
