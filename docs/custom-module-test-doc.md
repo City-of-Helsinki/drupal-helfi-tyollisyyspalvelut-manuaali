@@ -171,6 +171,10 @@ original page.
   * hel_tpm_url_shortener.module (form_alter)
     * Copy link button only for logged-in users, varies by login state.
   * hel_tpm_url_shortener.libraries.yml (views library dependency)
+* tests/src/Kernel/ShortenerredirectAdminAccessTest.php
+  * src/Entity/Shortenerredirect.php (admin_permission, admin routes)
+    * Collection, add, view, edit and delete need the
+      "access shortenerredirect overview" permission; others are denied.
 * tests/src/Kernel/SequenceShortUrlService.php
   * Test helper that returns preset codes, used to force code clashes.
 ### Needs tests
@@ -178,9 +182,8 @@ original page.
   * Nightwatch: on the search page, copy link sends one POST per click with
     the current search, shows the link and hide button when copying fails,
     and moves keyboard focus between the copy and hide buttons.
-* src/ShortenerredirectListBuilder.php and the entity admin routes
-  * Functional: collection, add, edit and delete need the
-    "access shortenerredirect overview" permission.
+* src/ShortenerredirectListBuilder.php
+  * Functional: the collection page lists short links with their dates.
 * Not in use, not tested:
   * src/Plugin/Block/ShortenUrlLinkBlock.php (block is not placed)
   * src/Form/SettingsForm.php (base_url is not read anywhere)
