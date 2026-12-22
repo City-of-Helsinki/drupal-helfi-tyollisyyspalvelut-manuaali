@@ -26,6 +26,32 @@ function hel_tpm_contact_info_field_widget_single_element_hel_tpm_forms_link_cus
 }
 
 /**
+ * Implements hook_inline_entity_form_table_fields_alter().
+ */
+function hel_tpm_contact_info_inline_entity_form_table_fields_alter(array &$fields, array $context): void {
+  if ($context['entity_type'] !== 'contact_info' || !isset($fields['label'])) {
+    return;
+  }
+  $fields['label']['type'] = 'callback';
+  $fields['label']['callback'] = '_hel_tpm_contact_info_ief_label';
+}
+
+/**
+ * Inline entity form table callback: renders the entity label as plain text.
+ *
+ * @param \Drupal\Core\Entity\EntityInterface $entity
+ *   The contact info entity.
+ * @param array $variables
+ *   The table template variables.
+ *
+ * @return array
+ *   A render array.
+ */
+function _hel_tpm_contact_info_ief_label(EntityInterface $entity, array $variables): array {
+  return ['#plain_text' => (string) $entity->label()];
+}
+
+/**
  * Implements hook_theme().
  */
 function hel_tpm_contact_info_theme() {
