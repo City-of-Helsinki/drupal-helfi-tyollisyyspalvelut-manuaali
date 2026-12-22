@@ -9,6 +9,7 @@ use Drupal\Core\Form\FormState;
 use Drupal\hel_tpm_url_shortener\Form\ShortenUrlLinkForm;
 use Drupal\hel_tpm_url_shortener\Form\ShortenUrlLinkFormViews;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
@@ -78,6 +79,78 @@ final class ShortenUrlLinkFormTest extends KernelTestBase {
    */
   public function testBlockFormInvalidPathReturnsEmptyUrl(): void {
     $this->assertSame('', $this->submitBlockForm('/no-such-page'));
+  }
+
+  /**
+   * Builds a form and returns its wrapper element.
+   */
+  private function buildWrapper(string $form_class): array {
+    return $this->container->get('form_builder')->getForm($form_class)['wrapper'];
+  }
+
+  /**
+   * The label is tied to the copy button.
+   */
+  #[DataProvider('formClassProvider')]
+  public function testLabelIsTiedToCopyButton(string $form_class): void {
+    $wrapper = $this->buildWrapper($form_class);
+
+    $button_id = $wrapper['submit']['#attributes']['id'] ?? NULL;
+    $this->assertNotEmpty($button_id);
+    $this->assertSame($button_id, $wrapper['label']['#attributes']['for'] ?? NULL);
+  }
+
+  /**
+   * The hide control is a real button with a text name.
+   */
+  #[DataProvider('formClassProvider')]
+  public function testHideControlIsButton(string $form_class): void {
+    $hide = $this->buildWrapper($form_class)['hide_short_link'];
+
+    $this->assertSame('button', $hide['#tag']);
+    $this->assertSame('button', $hide['#attributes']['type'] ?? NULL);
+    $this->assertNotEmpty((string) ($hide['#value'] ?? ''));
+  }
+
+  /**
+   * Elements that start out hidden are out of the tab order and screen reader.
+   */
+  #[DataProvider('formClassProvider')]
+  public function testHiddenElementsUseHiddenAttribute(string $form_class): void {
+    $wrapper = $this->buildWrapper($form_class);
+
+    $this->assertArrayHasKey('hidden', $wrapper['hide_short_link']['#attributes']);
+    $this->assertNotContains('visually-hidden', $wrapper['hide_short_link']['#attributes']['class']);
+    $this->assertStringContainsString('class="short-link-result" hidden', (string) $wrapper['link']['#markup']);
+  }
+
+  /**
+   * Copy status messages are announced to screen readers.
+   */
+  #[DataProvider('formClassProvider')]
+  public function testStatusMessageIsAnnounced(string $form_class): void {
+    $markup = (string) $this->buildWrapper($form_class)['clipboard-status']['#markup'];
+
+    $this->assertStringContainsString('role="status"', $markup);
+  }
+
+  /**
+   * The search page copy button does not submit the search form.
+   */
+  public function testViewsCopyButtonDoesNotSubmit(): void {
+    $submit = $this->buildWrapper(ShortenUrlLinkFormViews::class)['submit'];
+
+    $this->assertSame('button', $submit['#attributes']['type'] ?? NULL);
+  }
+
+  /**
+   * Provides both short link form variants.
+   */
+  public static function formClassProvider(): array {
+    return [
+      'block form' => [ShortenUrlLinkForm::class],
+      'search page form' => [ShortenUrlLinkFormViews::class],
+    ];
   }
 
   /**

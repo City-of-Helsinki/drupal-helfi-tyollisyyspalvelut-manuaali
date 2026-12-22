@@ -2,6 +2,7 @@
 
 namespace Drupal\hel_tpm_url_shortener\Form;
 
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
@@ -60,17 +61,20 @@ class ShortenUrlLinkForm extends FormBase {
         ],
       ],
     ];
+    // The label is tied to the button, so clicking it presses the button.
+    $button_id = Html::getUniqueId('shorten-link-copy');
     $element['label'] = [
       '#type' => 'html_tag',
       '#tag' => 'label',
-      '#attributes' => ['class' => ['label']],
+      '#attributes' => ['class' => ['label'], 'for' => $button_id],
       '#value' => $this->t('Copy link to search results'),
     ];
     $element['submit'] = [
       '#type' => 'button',
+      '#id' => $button_id,
       '#value' => $this->t('Copy Link To Search Results'),
       '#attributes' => [
-        'tabindex' => 0,
+        'id' => $button_id,
         'class' => ['create-link'],
         'title' => $this->t('Copy Link To Search Results'),
       ],
@@ -81,21 +85,27 @@ class ShortenUrlLinkForm extends FormBase {
       ],
     ];
 
+    // role="status" makes screen readers announce the copy result.
     $element['clipboard-status'] = [
-      '#markup' => '<div class="clipboard-status popup pill--small-message-base pill--small-message-url pill--small-message--add pill--padding-small-text small-font font-primary-blue font-weight-bold"><div class="popup-title"></div></div>',
+      '#markup' => '<div role="status" class="clipboard-status popup pill--small-message-base pill--small-message-url pill--small-message--add pill--padding-small-text small-font font-primary-blue font-weight-bold"><div class="popup-title"></div></div>',
     ];
 
+    // Elements that start out hidden use the hidden attribute, which also
+    // takes them out of the tab order and away from screen readers.
     $element['hide_short_link'] = [
       '#type' => 'html_tag',
-      '#tag' => 'div',
+      '#tag' => 'button',
+      '#value' => $this->t('Hide short link'),
       '#attributes' => [
-        'class' => ['hide-short-link', 'visually-hidden'],
-        'title' => $this->t('Hide Short Link'),
+        'type' => 'button',
+        'class' => ['hide-short-link'],
+        'title' => $this->t('Hide short link'),
+        'hidden' => 'hidden',
       ],
     ];
     $element['link'] = [
       '#type' => 'markup',
-      '#markup' => '<div class="short-link-result visually-hidden"><div class="short-link"></div></div>',
+      '#markup' => '<div class="short-link-result" hidden><div class="short-link"></div></div>',
       '#attributes' => [
         'class' => ['short-link'],
       ],

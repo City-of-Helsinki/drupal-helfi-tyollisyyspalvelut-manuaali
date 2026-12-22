@@ -11,7 +11,9 @@
     let clipBoardStatus = $(form).find('.clipboard-status');
     let popupTitle = $('.popup-title', clipBoardStatus);
     clipBoardStatus.css('display', 'block');
-    popupTitle.html(Drupal.t(message));
+    // Clear first, so a repeated message is announced again.
+    popupTitle.text('');
+    popupTitle.text(message);
     clipBoardStatus.fadeTo(300, 1, function() {});
     clipBoardStatus.delay(3000).fadeOut(300, function() {});
   }
@@ -29,9 +31,11 @@
     let hideShortLink = $(form).find('.hide-short-link');
     let createLinkButton = $(form).find('.create-link');
     shortUrlElement.text(shortUrl);
-    shortUrlWrapper.toggleClass('visually-hidden');
-    hideShortLink.removeClass('visually-hidden');
+    shortUrlWrapper.prop('hidden', false);
+    hideShortLink.prop('hidden', false);
     Drupal.behaviors.url_shortener.hideCreateLink(createLinkButton);
+    // Focus was on the copy button, which is now hidden.
+    hideShortLink.trigger('focus');
   }
 
   /**
@@ -50,7 +54,6 @@
   Drupal.behaviors.url_shortener_views = {
     attach: function (context, settings) {
       let view = $('.views-exposed-form.bef-exposed-form', context);
-      let shortenLink = $('.shorten-link .label', view);
       let createLink = $('.create-link', view);
       let hideShortLink = $('.hide-short-link', view);
       let shortLinkResult = $('.short-link-result', view);
@@ -62,10 +65,6 @@
       this.hideShortLinkResult(shortLinkResult);
 
       let current_path = $('.current-path').val();
-      shortenLink.click(function(event){
-        event.preventDefault();
-        createLink.click();
-      });
 
       createLink.click(function (event) {
         event.preventDefault();
@@ -89,7 +88,6 @@
               .then(() => {
                 // On success hide copy clipboard to button and create message.
                 $('.create-link', form).addClass('active');
-                $('.create-link', form).prop("disabled",true);
                 showPopup(Drupal.t('Link copied.'), form);
               })
               .catch((e) => {
@@ -106,25 +104,27 @@
       hideShortLink.click(function () {
         Drupal.behaviors.url_shortener.hideShortLinkResult(shortLinkResult);
         Drupal.behaviors.url_shortener.showCreateLink(createLink);
-        $(this).addClass('visually-hidden');
+        $(this).prop('hidden', true);
+        // Focus was on this button, so move it to the copy button.
+        createLink.trigger('focus');
       });
 
 
     },
 
     showCreateLink: function (createLink) {
-      createLink.removeClass('visually-hidden');
+      createLink.prop('hidden', false);
       createLink.removeClass('active');
       createLink.attr('disabled', false);
     },
 
     hideCreateLink: function (createLink) {
       createLink.removeClass('active');
-      createLink.addClass('visually-hidden');
+      createLink.prop('hidden', true);
     },
 
     hideShortLinkResult: function (shortLinkResult) {
-      shortLinkResult.addClass('visually-hidden');
+      shortLinkResult.prop('hidden', true);
       $('.short-link', shortLinkResult).text('');
 
     }
