@@ -7,6 +7,7 @@ namespace Drupal\hel_tpm_search\Hook;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Language\LanguageManagerInterface;
+use Drupal\Core\Render\Element;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\views\Plugin\views\query\QueryPluginBase;
 use Drupal\views\ViewExecutable;
@@ -113,6 +114,10 @@ final class SearchHooks {
    *
    * Attaches the filter libraries, and adds the reset button to the service
    * search filters.
+   *
+   * On the service search page the subtitles become headings.
+   * "Search filters" an h2, the dropdown filter labels h3 and the
+   * result language legend an h2.
    */
   #[Hook('preprocess_views_exposed_form')]
   public function preprocessViewsExposedForm(array &$variables): void {
@@ -136,6 +141,22 @@ final class SearchHooks {
       ],
     ];
     $form['#attached']['library'][] = 'hel_tpm_search/reset_additional_filters';
+
+    // The form has no display ID, but its theme suggestions include it.
+    $is_search_page = in_array('views_exposed_form__solr_service_search__page_1', (array) ($form['#theme'] ?? []), TRUE);
+    $variables['filters_title_tag'] = $is_search_page ? 'h2' : 'span';
+    if (!$is_search_page) {
+      return;
+    }
+    foreach (Element::children($form) as $key) {
+      if (($form[$key]['#theme'] ?? NULL) === 'hel_tpm_dropdown_filter') {
+        $form[$key]['#dropdown_label_tag'] = 'h3';
+      }
+    }
+    if (isset($form['langcode'])) {
+      $form['langcode']['#legend_heading'] = 'h2';
+      $form['langcode']['#legend_heading_class'] = 'h5';
+    }
   }
 
   /**

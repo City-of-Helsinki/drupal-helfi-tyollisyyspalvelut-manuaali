@@ -88,6 +88,72 @@ final class SearchFormHooksTest extends UnitTestCase {
   }
 
   /**
+   * Tests the subtitle headings of the service search page.
+   */
+  public function testHeadingsOnSearchPage(): void {
+    $variables = $this->preprocess('views_exposed_form__solr_service_search', $this->searchForm('page_1'));
+    $form = $variables['form'];
+
+    $this->assertSame('h2', $variables['filters_title_tag']);
+    $this->assertSame('h3', $form['field_municipality']['#dropdown_label_tag']);
+    $this->assertSame('h3', $form['field_accessibility']['#dropdown_label_tag']);
+    $this->assertArrayNotHasKey('#dropdown_label_tag', $form['search_wrapper']);
+    $this->assertArrayNotHasKey('#dropdown_label_tag', $form['langcode']);
+    $this->assertSame('h2', $form['langcode']['#legend_heading']);
+    $this->assertSame('h5', $form['langcode']['#legend_heading_class']);
+  }
+
+  /**
+   * Tests that the header search block keeps the plain subtitles.
+   */
+  public function testNoHeadingsInSearchBlock(): void {
+    $form = $this->searchForm('block_1');
+    $variables = $this->preprocess('views_exposed_form__solr_service_search', $form);
+
+    $this->assertSame('span', $variables['filters_title_tag']);
+    unset($variables['form']['actions']['reset'], $variables['form']['#attached']);
+    $this->assertSame($form, $variables['form']);
+  }
+
+  /**
+   * Tests that other exposed forms don't get the subtitle headings.
+   */
+  public function testNoHeadingsOnOtherViews(): void {
+    $form = $this->searchForm('page_1');
+    $form['#theme'] = ['views_exposed_form__solr_service_list__page_1', 'views_exposed_form'];
+    $variables = $this->preprocess('views_exposed_form__solr_service_list', $form);
+
+    $this->assertArrayNotHasKey('filters_title_tag', $variables);
+    $this->assertSame($form, $variables['form']);
+  }
+
+  /**
+   * Builds a service search exposed form.
+   *
+   * @param string $display_id
+   *   The view display ID.
+   *
+   * @return array
+   *   The form with a text search, two dropdown filters and the language
+   *   radios.
+   */
+  private function searchForm(string $display_id): array {
+    return [
+      '#theme' => [
+        'views_exposed_form__solr_service_search__' . $display_id,
+        'views_exposed_form__' . $display_id,
+        'views_exposed_form__solr_service_search',
+        'views_exposed_form',
+      ],
+      'search_wrapper' => ['#type' => 'container'],
+      'field_municipality' => ['#type' => 'checkboxes', '#theme' => 'hel_tpm_dropdown_filter'],
+      'field_accessibility' => ['#type' => 'checkboxes', '#theme' => 'hel_tpm_dropdown_filter'],
+      'langcode' => ['#type' => 'radios'],
+      'actions' => ['submit' => ['#type' => 'submit']],
+    ];
+  }
+
+  /**
    * Runs hook_views_post_render() on a view with a sort widget.
    *
    * @param string $view_id
@@ -112,14 +178,16 @@ final class SearchFormHooksTest extends UnitTestCase {
    *
    * @param string $theme_hook
    *   The original theme hook.
+   * @param array $form
+   *   (optional) The form. Defaults to a form with only a submit button.
    *
    * @return array
    *   The preprocessed variables.
    */
-  private function preprocess(string $theme_hook): array {
+  private function preprocess(string $theme_hook, array $form = ['actions' => ['submit' => ['#type' => 'submit']]]): array {
     $variables = [
       'theme_hook_original' => $theme_hook,
-      'form' => ['actions' => ['submit' => ['#type' => 'submit']]],
+      'form' => $form,
     ];
     $this->hooks->preprocessViewsExposedForm($variables);
     return $variables;

@@ -16,6 +16,11 @@
  * - children: The rendered child elements of the fieldset.
  * - prefix: The content to add before the fieldset children.
  * - suffix: The content to add after the fieldset children.
+ * - h2: (optional) 'yes' to wrap the legend title in an h2 with class h4.
+ * - legend_heading: (optional) Heading element (e.g. h2) to wrap the legend
+ *   title in. Defaults to h2 when h2 is 'yes'.
+ * - legend_heading_class: (optional) Class of the legend heading. Defaults to
+ *   h4.
  *
  * @see template_preprocess_fieldset()
  */
@@ -48,9 +53,11 @@
       required ? 'form-required',
     ]
   %}
+  {% set legend_heading = legend_heading|default(h2 == 'yes' ? 'h2' : null) %}
+  {% set legend_heading_class = legend_heading_class|default('h4') %}
   {# Always wrap fieldset legends in a SPAN for CSS positioning. #}
   {% if legend.title %}
-    <legend {{ legend.attributes.addClass(legend_classes) }}><span {{ legend_span.attributes.addClass(legend_span_classes) }}>{% if h2 == 'yes' %}<h2 class="h4">{% endif %}{{ legend.title }}{% if h2 == 'yes' %}</h2>{% endif %}</span></legend>
+    <legend {{ legend.attributes.addClass(legend_classes) }}><span {{ legend_span.attributes.addClass(legend_span_classes) }}>{% if legend_heading %}<{{ legend_heading }} class="{{ legend_heading_class }}">{% endif %}{{ legend.title }}{% if legend_heading %}</{{ legend_heading }}>{% endif %}</span></legend>
   {% endif %}
   {% if description.content %}
     <div{{ description.attributes.addClass('description') }}>{{ description.content }}</div>

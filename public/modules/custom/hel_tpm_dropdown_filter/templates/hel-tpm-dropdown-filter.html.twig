@@ -10,6 +10,8 @@
  * - attributes: HTML attributes for the wrapper element.
  * - id: The ID of the checkboxes element.
  * - title: The filter label.
+ * - label_tag: The element of the filter label: span by default, or a
+ *   heading (h2-h6) set with the #dropdown_label_tag element property.
  * - placeholder: Text shown when nothing is selected. The filter description,
  *   or "- Any -" if there is none.
  * - selected: Labels of the selected options.
@@ -30,7 +32,7 @@
 {% endmacro %}
 
 <div{{ attributes }}>
-  <span class="form-item__label" id="{{ id }}--label">{{ title }}</span>
+  <{{ label_tag }} class="form-item__label" id="{{ id }}--label">{{ title }}</{{ label_tag }}>
   <div class="form-item__dropdown {{ dropdown_modifiers }}">
     <details class="multi-select-container{{ selected ? ' active' }}" data-dropdown-filter-details>
       <summary class="multi-select-button" id="{{ id }}--summary" aria-labelledby="{{ id }}--label {{ id }}--summary" data-placeholder="{{ placeholder }}">
