@@ -49,6 +49,16 @@ final class ShortenerredirectFormTest extends KernelTestBase {
   }
 
   /**
+   * The form labels say which field is the target and which the short path.
+   */
+  public function testFieldLabelsDescribeTheirPurpose(): void {
+    $fields = $this->container->get('entity_field.manager')->getBaseFieldDefinitions('shortenerredirect');
+
+    $this->assertSame('Target page', (string) $fields['redirect_source']->getLabel());
+    $this->assertSame('Short path', (string) $fields['shortened_link']->getLabel());
+  }
+
+  /**
    * Saving a generated link in the edit form keeps its short path.
    */
   public function testEditFormKeepsShortPath(): void {

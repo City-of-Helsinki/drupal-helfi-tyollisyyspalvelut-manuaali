@@ -139,7 +139,8 @@ class Shortenerredirect extends ContentEntityBase implements ShortenerredirectIn
       ->setDescription(t('The redirect hash.'));
 
     $fields['redirect_source'] = BaseFieldDefinition::create('redirect_source')
-      ->setLabel(t('From'))
+      ->setLabel(t('Target page'))
+      ->setDescription(t('The page the short link redirects to.'))
       ->setRequired(TRUE)
       ->setTranslatable(FALSE)
       ->setDisplayOptions('form', [
@@ -149,7 +150,8 @@ class Shortenerredirect extends ContentEntityBase implements ShortenerredirectIn
       ->setDisplayConfigurable('form', TRUE);
 
     $fields['shortened_link'] = BaseFieldDefinition::create('link')
-      ->setLabel(t('To'))
+      ->setLabel(t('Short path'))
+      ->setDescription(t('The path of the short link, for example /abc123. It must not be an existing page on the site.'))
       ->setRequired(TRUE)
       ->setTranslatable(FALSE)
       ->setSettings([
