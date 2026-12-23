@@ -34,13 +34,13 @@
         let controlWrapper = $('.control-wrapper', form);
         let mainFilters = $('.main-filters', form);
         let btn = $('button[name="reset_additional_filters"]', controlWrapper);
-        once('additional-reset-button-click', btn.click(function (event) {
+        $(once('additional-reset-button-click', btn)).click(function (event) {
           event.preventDefault();
           mainFilters.find('select').val('');
           mainFilters.find('input[type=radio]').prop('checked', false);
           mainFilters.find('input[type=checkbox]').prop('checked', false);
           form.find('[id^="edit-submit-"]').click();
-        }));
+        });
       }
     }
   }
