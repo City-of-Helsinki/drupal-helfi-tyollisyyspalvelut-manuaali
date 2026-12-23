@@ -2,8 +2,19 @@
   position: relative;
 
   fieldset[data-drupal-selector="edit-langcode"] {
+    // Hidden only visually, so that the radio buttons work with the keyboard
+    // and screen readers.
     input {
-      display: none;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    input:focus-visible + label {
+      outline: 2px solid clr(background-section);
+      outline-offset: 2px;
+      border-radius: 8px;
     }
 
     .form-radios {
@@ -12,6 +23,7 @@
       gap: $space;
       flex-wrap: wrap;
       .form-item {
+        position: relative;
         display: block;
         flex: unset;
       }

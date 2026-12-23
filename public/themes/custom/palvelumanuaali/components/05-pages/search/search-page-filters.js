@@ -222,7 +222,7 @@
        * Resets the text input field and triggers the submit button click event.
        */
       function resetTextClick() {
-        $resetButton.click(function(e) {
+        $(once('reset-text-click', $resetButton.get())).click(function(e) {
           e.preventDefault();
           $textInput.val('');
           $submitButton.click();

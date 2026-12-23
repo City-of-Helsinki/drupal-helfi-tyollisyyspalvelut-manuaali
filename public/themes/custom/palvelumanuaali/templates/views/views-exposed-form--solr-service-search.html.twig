@@ -32,7 +32,8 @@
   <div class="text-search-wrapper">
     {{ form['search_wrapper'] }}
     <div class="reset-wrapper">
-      <button name="reset" type="reset" class="reset-text button">{{ "Reset text search"|t }}</button>
+      {# Not named "reset": Better Exposed Filters reloads the page on those. #}
+      <button name="reset_text_search" type="reset" class="reset-text button">{{ "Reset text search"|t }}</button>
     </div>
     {{ form['actions']|without('reset') }}
   </div>

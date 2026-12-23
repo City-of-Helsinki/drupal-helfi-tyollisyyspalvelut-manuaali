@@ -168,6 +168,9 @@
     filter.addEventListener('focusout', (event) => {
       if (event.relatedTarget && !details.contains(event.relatedTarget)) {
         close(details);
+        // The user moved on, so focus must not be moved back after the AJAX
+        // request.
+        lastChangedFilter = null;
       }
     });
 
@@ -176,6 +179,15 @@
       summary.focus();
     }
   }
+
+  // Clicking elsewhere also means moving on, even if the clicked element can't
+  // have focus.
+  document.addEventListener('pointerdown', (event) => {
+    const filter = event.target.closest('[data-dropdown-filter]');
+    if (!filter || filter.dataset.dropdownFilter !== lastChangedFilter) {
+      lastChangedFilter = null;
+    }
+  });
 
   // Close open dropdowns when clicking outside of them.
   document.addEventListener('click', (event) => {

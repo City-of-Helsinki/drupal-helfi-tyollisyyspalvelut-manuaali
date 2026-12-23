@@ -11,11 +11,12 @@
  * The form also tells beforehand that changing a filter updates the results,
  * and announces when the results have been updated.
  */
-(function (Drupal, once) {
+(function (Drupal, drupalSettings, once) {
   'use strict';
 
   const FORM_SELECTOR = 'form.views-exposed-form[data-hel-tpm-search-keep-focus]';
   const DESCRIPTION_SELECTOR = '[data-hel-tpm-search-auto-update-description]';
+  const SUBMIT_SELECTOR = '[data-bef-auto-submit-click]';
   const FOCUSABLE = 'input:not([type="hidden"]), select, textarea, button, a[href], summary, [tabindex]:not([tabindex="-1"])';
   // Ancestors whose attributes stay the same between renders of the form, so
   // they can be used to find an element without a name in the new form.
@@ -40,9 +41,9 @@
 
   // Describes an element so the same element can be found in the new form.
   function describe(element, form) {
-    // The labels of the language radio buttons are focusable themselves.
-    if (element.tagName === 'LABEL' && element.control && element.control.name) {
-      return { label: true, selector: describe(element.control, form).selector };
+    // Views gives the submit button a different selector in each AJAX response.
+    if (element.matches(SUBMIT_SELECTOR)) {
+      return { selector: SUBMIT_SELECTOR };
     }
     if (element.name) {
       let selector = `[name="${CSS.escape(element.name)}"]`;
@@ -65,8 +66,7 @@
 
   function find(description, form) {
     if (description.selector) {
-      const element = form.querySelector(description.selector);
-      return element && description.label ? element.labels[0] : element;
+      return form.querySelector(description.selector);
     }
     const root = description.scope ? form.querySelector(description.scope) : form;
     return root ? root.querySelectorAll(description.similar)[description.index] : null;
@@ -84,11 +84,20 @@
   function remember(element, form) {
     const focusable = Array.from(form.querySelectorAll(FOCUSABLE));
     const index = focusable.indexOf(element);
-    const candidates = [element].concat(focusable.slice(Math.max(0, index - FALLBACK_COUNT), Math.max(0, index)).reverse());
+    // Skip controls that can't have focus, such as options in closed dropdowns.
+    const preceding = focusable.slice(0, Math.max(0, index)).filter(isFocusable);
+    const candidates = [element].concat(preceding.slice(-FALLBACK_COUNT).reverse());
     lastFocus[form.dataset.helTpmSearchKeepFocus] = candidates.map((candidate) => describe(candidate, form));
   }
 
+  // Better Exposed Filters also moves focus back to the filter that submitted
+  // the form, even when the user has moved on. Make it forget that filter.
+  function forgetTriggeredFilter() {
+    delete drupalSettings.bef_autosubmit_triggered_selector;
+  }
+
   function forget(form) {
+    forgetTriggeredFilter();
     delete lastFocus[form.dataset.helTpmSearchKeepFocus];
   }
 
@@ -134,6 +143,9 @@
   function init(form) {
     form.addEventListener('focusin', (event) => {
       remember(event.target, form);
+      if (event.target.dataset.drupalSelector !== drupalSettings.bef_autosubmit_triggered_selector) {
+        forgetTriggeredFilter();
+      }
     });
     // Focus moved somewhere else on the page, so it must not be moved back
     // when the form is replaced later.
@@ -171,4 +183,4 @@
       once('hel-tpm-search-exposed-form-focus', FORM_SELECTOR, context).forEach(init);
     },
   };
-})(Drupal, once);
+})(Drupal, drupalSettings, once);
