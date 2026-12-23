@@ -1,0 +1,5 @@
+services:
+  hel_tpm_search_autosuggest_test.route_subscriber:
+    class: Drupal\hel_tpm_search_autosuggest_test\Routing\RouteSubscriber
+    tags:
+      - { name: event_subscriber }

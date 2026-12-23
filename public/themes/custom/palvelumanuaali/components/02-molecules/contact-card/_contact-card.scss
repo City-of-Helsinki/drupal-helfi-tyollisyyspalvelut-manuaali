@@ -1,0 +1,151 @@
+// Contact cards on the service page: customer view "Yhteystiedot" and
+// internal view "Sisäiset yhteystiedot".
+//
+// Markup: the service field (field_contact_info_external / field_contact_info)
+// renders one <article class="contact-card"> (contact_info entity, see
+// templates/content/contact-info.html.twig) per contact. Every contact_info
+// field is single-value, so each field element is also its own .field__item.
+//
+// The root selectors use two classes so these rules win over the older
+// .service .field--name-field-contact-info rules in _service.scss, which still
+// style the contact_information paragraphs in the work-guidance tab.
+
+$contact-card-icon-size: 20px;
+$contact-card-line-height: 28px;
+
+// Field name suffix => icon shown in front of the field.
+$contact-card-icons: (
+  contact-phone: "contact-phone.svg",
+  email: "contact-@.svg",
+  website-url: "contact-globe.svg",
+  contact-form-url: "contact-form.svg",
+);
+
+.service-group.service-group--contacts,
+.service-group.service-group--internal-contacts {
+  // Contacts list: one column on mobile, two half-width columns on desktop.
+  .field--name-field-contact-info-external,
+  .field--name-field-contact-info {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 20px;
+
+    @include xl {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 40px;
+    }
+
+    > .field__item {
+      margin-bottom: 0;
+    }
+  }
+
+  .contact-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    color: $black;
+
+    .field {
+      margin: 0;
+    }
+
+    .field--name-field-contact-name {
+      font-size: 18px;
+      line-height: 24px;
+      font-weight: 600;
+      letter-spacing: 0;
+    }
+
+    // Phone, email, website and contact form rows: icon + link.
+    @each $field, $icon in $contact-card-icons {
+      .field--name-field-#{$field} {
+        display: flex;
+        align-items: flex-start;
+        gap: 4px;
+        font-size: 16px;
+        line-height: $contact-card-line-height;
+        font-weight: 600;
+
+        &::before {
+          content: "";
+          flex: 0 0 $contact-card-icon-size;
+          width: $contact-card-icon-size;
+          height: $contact-card-icon-size;
+          // Centre the icon on the first text line.
+          margin-top: ($contact-card-line-height - $contact-card-icon-size) * 0.5;
+          background: url("../../assets/icons/#{$icon}") no-repeat center / contain;
+        }
+
+        a {
+          min-width: 0;
+          color: $blue100;
+          font-size: 16px;
+          line-height: $contact-card-line-height;
+          font-weight: 600;
+          text-decoration: underline;
+          text-decoration-thickness: 1px;
+          text-underline-offset: 10%;
+          text-underline-position: from-font;
+          overflow-wrap: anywhere;
+
+          &:hover {
+            color: $blue130;
+            text-decoration-thickness: 2px;
+          }
+        }
+      }
+    }
+
+    // Website and contact form open in a new tab: external link icon.
+    .field--name-field-website-url,
+    .field--name-field-contact-form-url {
+      a[target="_blank"]::after {
+        content: "";
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        vertical-align: -2px;
+        background: url("../../assets/icons/ext.svg") no-repeat center / contain;
+      }
+    }
+
+    // "Lisätiedot" free text.
+    .field--name-field-municipality {
+      font-size: 16px;
+      line-height: $contact-card-line-height;
+      font-weight: 400;
+
+      p {
+        margin: 0;
+        font-size: inherit;
+        line-height: inherit;
+
+        + p {
+          margin-top: 12px;
+        }
+      }
+    }
+  }
+
+  @media print {
+    .field--name-field-contact-info-external,
+    .field--name-field-contact-info {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .contact-card {
+      break-inside: avoid;
+
+      @each $field, $icon in $contact-card-icons {
+        .field--name-field-#{$field}::before {
+          display: none;
+        }
+      }
+
+      a[target="_blank"]::after {
+        display: none;
+      }
+    }
+  }
+}
