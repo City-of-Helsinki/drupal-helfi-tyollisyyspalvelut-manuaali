@@ -9,7 +9,7 @@
       float: right;
     }
   }
-  div.hide-short-link,
+  .hide-short-link,
   .clipboard-button,
   .create-link {
     margin: auto;
@@ -31,7 +31,7 @@
 
 .hel-tpm-url-shortener-shorten-url-link-views,
 .hel-tpm-url-shortener-shorten-url-link {
-  div.hide-short-link,
+  .hide-short-link,
   .clipboard-button,
   .create-link {
     display: block;
@@ -52,8 +52,12 @@
     font-weight: 600;
     font-size: 15px;
   }
-  div.hide-short-link {
+  .hide-short-link {
     background-image: url('../../assets/icons/close.svg');
+
+    &:focus {
+      border: 2px solid clr(background-section);
+    }
 
     &:hover {
       background-color: $blue100;

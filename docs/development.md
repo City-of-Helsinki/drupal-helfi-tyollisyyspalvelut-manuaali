@@ -35,9 +35,11 @@ existing translations are not overwritten.
 
 ### Local environment
 
+Drush runs from `public/` inside Lando, so give the absolute path:
+
 ```
-$ lando drush -y locale:import fi ./translations/fi-interface-translations.po
-$ lando drush -y locale:import sv ./translations/sv-interface-translations.po
+$ lando drush -y locale:import fi /app/translations/fi-interface-translations.po
+$ lando drush -y locale:import sv /app/translations/sv-interface-translations.po
 ```
 
 ## Tests
