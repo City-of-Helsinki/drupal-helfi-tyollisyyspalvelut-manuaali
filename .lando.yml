@@ -20,9 +20,16 @@ services:
     type: redis
   appserver:
     xdebug: true
+    # Node and Yarn for core's Nightwatch tests, which also need PHP.
+    build_as_root:
+      - curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+      - apt-get install -y nodejs
+      - corepack enable
     build:
       - "/app/vendor/bin/phpcs --config-set installed_paths /app/coder/vendor/drupal/coder/coder_sniffer"
       - "/app/vendor/bin/cghooks update"
+      # Core's JS dependencies (Nightwatch), at the version core pins.
+      - "cd /app/public/core && yarn install --immutable"
     config:
       php: .lando.php.ini
     install:
@@ -39,6 +46,19 @@ services:
         TFA_KEY: ''
         FILE_PRIVATE_PATH: "/app/private"
         DRUSH_ALLOW_XDEBUG: 1
+        COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+        # Settings for core's Nightwatch tests (lando nightwatch). Core's
+        # tests/Drupal/Nightwatch code reads them from the environment.
+        DRUPAL_TEST_BASE_URL: "http://helfi-manuska.lndo.site"
+        DRUPAL_TEST_DB_URL: "mysql://drupal11:drupal11@database/drupal11"
+        DRUPAL_TEST_WEBDRIVER_HOSTNAME: "chrome.helfimanuska.internal"
+        DRUPAL_TEST_WEBDRIVER_PORT: "9515"
+        DRUPAL_TEST_WEBDRIVER_CHROME_ARGS: "--disable-gpu --headless --no-sandbox --disable-dev-shm-usage --window-size=1920,1080"
+        DRUPAL_TEST_CHROMEDRIVER_AUTOSTART: "false"
+        # Relative to public/core; core adds the leading ../ itself.
+        DRUPAL_NIGHTWATCH_SEARCH_DIRECTORY: ""
+        DRUPAL_NIGHTWATCH_IGNORE_DIRECTORIES: "**/node_modules/**,sites/*/files/**,sites/simpletest/**"
+        DRUPAL_NIGHTWATCH_OUTPUT: "reports/nightwatch"
   chrome:
     type: compose
     services:
@@ -52,12 +72,23 @@ services:
     type: elasticsearch:7
     portforward: true
     mem: 1025m
+  # Lando's solr:9 service type calls gosu, which the official Solr 9 image
+  # no longer ships, so Solr runs from the official image as a compose service.
   solr:
-    type: solr:8
-    core: solr
-    portforward: true
-    config:
-      dir: ./.solr/core
+    type: compose
+    services:
+      image: solr:9
+      # Lando replaces the image entrypoint, so call it explicitly: it runs
+      # init-var-solr, which creates /var/solr/data.
+      command: docker-entrypoint.sh solr-precreate solr /solr-conf
+      environment:
+        # Solr 9.8+ ignores <lib> directives; ICU collation needs analysis-extras.
+        # Keep in sync with docker/solr/Dockerfile.
+        SOLR_MODULES: "analysis-extras"
+      volumes:
+        - ./.solr/core:/solr-conf/conf
+      ports:
+        - "8983"
   node:
     type: node:24
   database:
@@ -88,8 +119,15 @@ tooling:
     service: appserver
     description: Run Drupal 8 tests
     cmd:
-      - /app/vendor/bin/phpcs --standard=Drupal,DrupalPractice -n --report=full  public/modules/custom
+      - /app/vendor/bin/phpcs --standard=Drupal,DrupalPractice -n --report=full --ignore=node_modules,bower_components,vendor --extensions=php,module,inc,install,test,profile,theme,info,yml public/modules/custom
 #      - /app/vendor/bin/behat --config=/app/tests/behat-lando.yml
+  nightwatch:
+    service: appserver
+    description: Run Nightwatch tests, e.g. lando nightwatch --tag hel_tpm_search
+    # Core's test:nightwatch script, with the settings from the appserver
+    # environment above and tests/nightwatch/nightwatch.conf.js for a W3C
+    # browser session. A plain script, so Lando passes the arguments on.
+    cmd: /app/scripts/nightwatch-lando.sh
   platform:
     service: appserver
     description: Run Platform CLI commands

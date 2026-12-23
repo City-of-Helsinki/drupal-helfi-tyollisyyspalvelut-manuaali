@@ -11,12 +11,14 @@ use Drupal\node\Entity\Node;
 use Drupal\Tests\node\Traits\ContentTypeCreationTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\user\UserInterface;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the account cancel method that keeps the content.
- *
- * @group hel_tpm_general
  */
+#[Group('hel_tpm_general')]
+#[RunTestsInSeparateProcesses]
 class UserCancelKeepContentTest extends KernelTestBase {
 
   use ContentTypeCreationTrait;

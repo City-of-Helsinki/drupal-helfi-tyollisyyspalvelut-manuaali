@@ -151,7 +151,10 @@ final class ViewsExposedEmbedFieldDefaultFormatter extends FormatterBase {
       $render_array['exposed_filters'] = $this->createFilterForm($view, $presets);
     }
 
-    $render_array['#arguments'][] = Json::encode(['exposed_embed' => $filters]);
+    // The arguments are sent back on AJAX requests and override the exposed
+    // input there, so they carry the editor's presets only. The visitor's
+    // selection from the URL applies to this first render.
+    $render_array['#arguments'][] = Json::encode(['exposed_embed' => $presets]);
 
     return !empty($render_array) ? $render_array : [];
   }

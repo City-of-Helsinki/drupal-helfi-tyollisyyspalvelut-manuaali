@@ -6,7 +6,50 @@
  */
 
 use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Render\Element;
+
+/**
+ * Implements hook_field_widget_single_element_WIDGET_TYPE_form_alter().
+ *
+ * Removes the URL help text from contact info link fields. Runs for the
+ * standalone contact info form and for inline entity forms in services.
+ */
+function hel_tpm_contact_info_field_widget_single_element_hel_tpm_forms_link_custom_labels_form_alter(array &$element, FormStateInterface $form_state, array $context): void {
+  $field_definition = $context['items']->getFieldDefinition();
+  if ($field_definition->getTargetEntityTypeId() !== 'contact_info') {
+    return;
+  }
+  if (in_array($field_definition->getName(), ['field_website_url', 'field_contact_form_url'], TRUE)) {
+    unset($element['uri']['#description']);
+  }
+}
+
+/**
+ * Implements hook_inline_entity_form_table_fields_alter().
+ */
+function hel_tpm_contact_info_inline_entity_form_table_fields_alter(array &$fields, array $context): void {
+  if ($context['entity_type'] !== 'contact_info' || !isset($fields['label'])) {
+    return;
+  }
+  $fields['label']['type'] = 'callback';
+  $fields['label']['callback'] = '_hel_tpm_contact_info_ief_label';
+}
+
+/**
+ * Inline entity form table callback: renders the entity label as plain text.
+ *
+ * @param \Drupal\Core\Entity\EntityInterface $entity
+ *   The contact info entity.
+ * @param array $variables
+ *   The table template variables.
+ *
+ * @return array
+ *   A render array.
+ */
+function _hel_tpm_contact_info_ief_label(EntityInterface $entity, array $variables): array {
+  return ['#plain_text' => (string) $entity->label()];
+}
 
 /**
  * Implements hook_theme().

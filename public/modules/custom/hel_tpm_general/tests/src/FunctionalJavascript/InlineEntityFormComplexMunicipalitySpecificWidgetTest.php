@@ -10,13 +10,15 @@ use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\node\Entity\NodeType;
 use Drupal\node\NodeInterface;
 use Drupal\Tests\inline_entity_form\FunctionalJavascript\InlineEntityFormTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the municipality specific inline entity form complex widget.
- *
- * @group inline_entity_form
- * @group hel_tpm_general
  */
+#[Group('inline_entity_form')]
+#[Group('hel_tpm_general')]
+#[RunTestsInSeparateProcesses]
 final class InlineEntityFormComplexMunicipalitySpecificWidgetTest extends InlineEntityFormTestBase {
 
   /**

@@ -6,12 +6,14 @@ namespace Drupal\Tests\hel_tpm_general\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\user\Form\UserLoginForm;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that the user login form has no field descriptions.
- *
- * @group hel_tpm_general
  */
+#[Group('hel_tpm_general')]
+#[RunTestsInSeparateProcesses]
 final class UserLoginFormDescriptionTest extends KernelTestBase {
 
   /**

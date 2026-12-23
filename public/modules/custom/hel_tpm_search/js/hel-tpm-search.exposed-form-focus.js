@@ -24,7 +24,8 @@
   // not shown in the new form, such as a reset button after resetting.
   const FALLBACK_COUNT = 5;
 
-  // Where focus was in each exposed form, keyed by the form's selector.
+  // Where focus was in each exposed form, keyed by the view and display. The
+  // form's own ID and selector are different in each AJAX response.
   const lastFocus = {};
 
   function scopeOf(element, form) {
@@ -39,6 +40,10 @@
 
   // Describes an element so the same element can be found in the new form.
   function describe(element, form) {
+    // The labels of the language radio buttons are focusable themselves.
+    if (element.tagName === 'LABEL' && element.control && element.control.name) {
+      return { label: true, selector: describe(element.control, form).selector };
+    }
     if (element.name) {
       let selector = `[name="${CSS.escape(element.name)}"]`;
       if (element.type === 'radio' || element.type === 'checkbox') {
@@ -60,7 +65,8 @@
 
   function find(description, form) {
     if (description.selector) {
-      return form.querySelector(description.selector);
+      const element = form.querySelector(description.selector);
+      return element && description.label ? element.labels[0] : element;
     }
     const root = description.scope ? form.querySelector(description.scope) : form;
     return root ? root.querySelectorAll(description.similar)[description.index] : null;
@@ -79,11 +85,11 @@
     const focusable = Array.from(form.querySelectorAll(FOCUSABLE));
     const index = focusable.indexOf(element);
     const candidates = [element].concat(focusable.slice(Math.max(0, index - FALLBACK_COUNT), Math.max(0, index)).reverse());
-    lastFocus[form.dataset.drupalSelector] = candidates.map((candidate) => describe(candidate, form));
+    lastFocus[form.dataset.helTpmSearchKeepFocus] = candidates.map((candidate) => describe(candidate, form));
   }
 
   function forget(form) {
-    delete lastFocus[form.dataset.drupalSelector];
+    delete lastFocus[form.dataset.helTpmSearchKeepFocus];
   }
 
   // Focus is lost when the focused element was removed from the page.
@@ -92,7 +98,7 @@
   }
 
   function restore(form) {
-    const candidates = lastFocus[form.dataset.drupalSelector];
+    const candidates = lastFocus[form.dataset.helTpmSearchKeepFocus];
     // Only forms the user was using, not ones replaced for other reasons.
     if (!candidates) {
       return;
@@ -149,6 +155,10 @@
   // Clicking outside the form moves focus elsewhere even when the clicked
   // element can't be focused.
   document.addEventListener('pointerdown', (event) => {
+    // The options of the Select2 sort are rendered outside the form.
+    if (event.target.closest('.select2-dropdown')) {
+      return;
+    }
     document.querySelectorAll(FORM_SELECTOR).forEach((form) => {
       if (!form.contains(event.target)) {
         forget(form);
