@@ -27,6 +27,22 @@ filter_ajax_watcher:
     - core/drupal.ajax
     - core/once
 
+exposed_form_focus:
+  js:
+    js/hel-tpm-search.exposed-form-focus.js: {}
+  dependencies:
+    - core/drupal
+    - core/drupal.announce
+    - core/once
+
+sort_select:
+  js:
+    js/hel-tpm-search.sort-select.js: {}
+  dependencies:
+    - core/jquery
+    - core/drupal
+    - core/once
+
 reset_additional_filters:
   js:
     js/hel-tpm-search.reset-additional-filters.js: {}

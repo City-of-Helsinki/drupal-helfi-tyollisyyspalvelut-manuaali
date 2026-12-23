@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\hel_tpm_search\Hook;
 
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
@@ -136,6 +138,53 @@ final class SearchHooks {
       ],
     ];
     $form['#attached']['library'][] = 'hel_tpm_search/reset_additional_filters';
+  }
+
+  /**
+   * Implements hook_form_FORM_ID_alter() for views_exposed_form.
+   *
+   * Exposed forms that submit themselves over AJAX are replaced when a filter
+   * changes. Keeps focus on the changed filter and tells beforehand that the
+   * results update automatically.
+   *
+   * Also hides the search field of the Select2 sort, which has only a few
+   * options, and lets Space select an option in it.
+   */
+  #[Hook('form_views_exposed_form_alter')]
+  public function formViewsExposedFormAlter(array &$form, FormStateInterface $form_state): void {
+    if (($form['sort_bef_combine']['#type'] ?? NULL) === 'select2') {
+      // A negative value always hides the search field.
+      $form['sort_bef_combine']['#select2']['minimumResultsForSearch'] = -1;
+      $form['#attached']['library'][] = 'hel_tpm_search/sort_select';
+    }
+
+    $view = $form_state->get('view');
+    if (!$view instanceof ViewExecutable || !$view->ajaxEnabled()) {
+      return;
+    }
+    $exposed_form_options = $view->display_handler->getOption('exposed_form')['options'] ?? [];
+    if (empty($exposed_form_options['bef']['general']['autosubmit'])) {
+      return;
+    }
+
+    // Identifies the form over AJAX requests. The form ID and the selector
+    // based on it are random in AJAX responses.
+    $form['#attributes']['data-hel-tpm-search-keep-focus'] = $view->id() . '-' . $view->current_display;
+    // Auto-submit clicks the submit button, so core would move focus to it
+    // after each request, instead of keeping it on the changed filter.
+    $form['actions']['submit']['#attributes']['data-disable-refocus'] = 'true';
+    $form['hel_tpm_search_auto_update_description'] = [
+      '#type' => 'html_tag',
+      '#tag' => 'p',
+      '#value' => $this->t('The search results are updated automatically when you change a filter.'),
+      '#attributes' => [
+        'id' => Html::getUniqueId('hel-tpm-search-auto-update-description'),
+        'class' => ['visually-hidden'],
+        'data-hel-tpm-search-auto-update-description' => '',
+      ],
+      '#weight' => -100,
+    ];
+    $form['#attached']['library'][] = 'hel_tpm_search/exposed_form_focus';
   }
 
   /**
