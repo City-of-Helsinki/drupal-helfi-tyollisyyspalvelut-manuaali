@@ -2,6 +2,7 @@
 
 namespace Drupal\hel_tpm_url_shortener\Entity;
 
+use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Entity\ContentEntityBase;
 use Drupal\Core\Entity\EntityChangedTrait;
 use Drupal\Core\Entity\EntityStorageInterface;
@@ -102,6 +103,12 @@ class Shortenerredirect extends ContentEntityBase implements ShortenerredirectIn
     // path, so it must be stored without the prefix the link widget adds.
     if (!$this->get('shortened_link')->isEmpty()) {
       $this->get('shortened_link')->uri = static::normalizeShortPath((string) $this->get('shortened_link')->uri);
+    }
+    // The redirect source widget splits the query string from the path, but the
+    // target is stored and read as one string, so put them back together.
+    $target = $this->get('redirect_source')->first();
+    if ($target && $target->query) {
+      $target->setValue(['path' => $target->path . '?' . UrlHelper::buildQuery($target->query)]);
     }
     // ShortUrlService finds an existing link for a page by this hash, so it
     // must follow the target when the target is changed in the admin form.

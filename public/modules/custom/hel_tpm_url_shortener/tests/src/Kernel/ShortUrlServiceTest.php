@@ -93,6 +93,31 @@ final class ShortUrlServiceTest extends KernelTestBase {
   }
 
   /**
+   * The post-update restores filters an admin edit had split from the target.
+   */
+  public function testPostUpdateRestoresSplitQuery(): void {
+    $original = $this->shortUrlService->generateShortLink('/user/login?keys=test');
+    // Simulate what saving the admin form stored before preSave joined them.
+    $this->container->get('database')->update('shortenerredirect')
+      ->fields([
+        'redirect_source__path' => '/user/login',
+        'redirect_source__query' => serialize(['keys' => 'test']),
+      ])
+      ->condition('id', $original->id())
+      ->execute();
+    $storage = $this->container->get('entity_type.manager')->getStorage('shortenerredirect');
+    $storage->resetCache();
+    $this->assertSame('/user/login', $storage->load($original->id())->getRedirectSource());
+
+    $this->container->get('module_handler')->loadInclude('hel_tpm_url_shortener', 'php', 'hel_tpm_url_shortener.post_update');
+    $sandbox = [];
+    hel_tpm_url_shortener_post_update_recompute_hashes($sandbox);
+
+    $storage->resetCache();
+    $this->assertSame('/user/login?keys=test', $storage->load($original->id())->getRedirectSource());
+  }
+
+  /**
    * A generated code that is already in use is replaced with a new one.
    */
   public function testClashingCodeIsRegenerated(): void {

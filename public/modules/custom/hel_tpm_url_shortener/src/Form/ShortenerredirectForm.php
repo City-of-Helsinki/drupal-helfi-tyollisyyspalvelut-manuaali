@@ -47,6 +47,26 @@ class ShortenerredirectForm extends ContentEntityForm {
   /**
    * {@inheritdoc}
    */
+  public function form(array $form, FormStateInterface $form_state) {
+    $short_path = $this->entity->get('shortened_link');
+    $stored = (string) $short_path->uri;
+    if (!str_starts_with($stored, '/')) {
+      return parent::form($form, $form_state);
+    }
+    // Short paths are stored without a scheme, but the link widget needs one
+    // to show the value. Restore the stored value once the form is built.
+    $short_path->uri = 'internal:' . $stored;
+    try {
+      return parent::form($form, $form_state);
+    }
+    finally {
+      $short_path->uri = $stored;
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function save(array $form, FormStateInterface $form_state) {
 
     $entity = $this->getEntity();

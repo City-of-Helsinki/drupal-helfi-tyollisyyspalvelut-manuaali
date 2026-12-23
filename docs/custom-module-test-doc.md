@@ -152,8 +152,9 @@ original page.
       tied to button, hide button, hidden attribute, role="status").
 * tests/src/Kernel/ShortenerredirectFormTest.php
   * src/Form/ShortenerredirectForm.php
-    * Editing keeps the short path working; existing pages are refused;
-      field labels.
+    * Editing keeps the short path working and the target's search
+      filters; the form opens without PHP warnings; existing pages are
+      refused; field labels.
 * tests/src/Kernel/ShortenedLinkValidationTest.php
   * src/Plugin/Validation/Constraint/ShortenedLinkConstraint.php
   * src/Plugin/Validation/Constraint/ShortenedLinkConstraintValidator.php
