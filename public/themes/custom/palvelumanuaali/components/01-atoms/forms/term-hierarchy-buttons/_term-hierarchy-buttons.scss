@@ -38,13 +38,25 @@
     }
     .hierarchy-select-button {
       @extend .checkbox-pill;
-      font-size: 14px;
       text-align: center;
       display: inline-block;
       padding: 5px 24px !important;
       white-space: nowrap;
       margin-left: .5rem;
       margin-right: .5rem;
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      // Keyboard focus uses the pill's hover border (.checkbox-pill
+      // :focus-within). No outline: the group's overflow would clip it.
+      &:focus-visible {
+        outline: none;
+      }
+      // The hover border matches the fill of a selected button, so keyboard
+      // focus on one gets a contrasting border (3:1 against the fill).
+      &.highlight:focus-visible {
+        border-color: clr(accent);
+      }
       &.child-button {
         background-color: $blue20;
         @include xl {

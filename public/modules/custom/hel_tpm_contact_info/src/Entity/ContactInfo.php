@@ -97,6 +97,24 @@ class ContactInfo extends EditorialContentEntityBase implements ContactInfoInter
 
   /**
    * {@inheritdoc}
+   *
+   * The title is copied from the contact name only on save, so unsaved
+   * entities (e.g. ones created in an inline entity form on the service
+   * edit form) would otherwise have an empty label. Prefer the contact name
+   * so the label is always up to date.
+   */
+  public function label() {
+    if ($this->hasField('field_contact_name')) {
+      $name = $this->get('field_contact_name')->value;
+      if ($name !== NULL && $name !== '') {
+        return $name;
+      }
+    }
+    return parent::label();
+  }
+
+  /**
+   * {@inheritdoc}
    */
   public function getTitle() {
     return $this->get('title')->value;

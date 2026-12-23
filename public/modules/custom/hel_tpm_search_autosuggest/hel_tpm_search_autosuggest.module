@@ -68,8 +68,6 @@ function hel_tpm_search_autosuggest_form_alter(&$form, FormStateInterface $form_
 
   // Disabled search_api_autocomplete callbacks.
   $form['#process'] = [];
-
-  return $form;
 }
 
 /**
