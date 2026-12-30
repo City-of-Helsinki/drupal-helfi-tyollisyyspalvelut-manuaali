@@ -15,6 +15,7 @@
     &--blue {
       background: clr(footer-color);
       .content-wrapper,
+      .h2,
       .h3{
         color: clr(text-inverse);
       }
@@ -90,6 +91,7 @@
     @include xl-zoom {
       padding: 80px;
     }
+    .h2,
     .h3 {
       margin-bottom: $space-one-and-half;
     }

@@ -1,7 +1,7 @@
 services:
   hel_tpm_url_shortener.event_subscriber:
     class: Drupal\hel_tpm_url_shortener\EventSubscriber\HelTpmUrlShortenerSubscriber
-    arguments: ['@messenger', '@request_stack', '@entity_type.manager', '@datetime.time']
+    arguments: ['@entity_type.manager', '@datetime.time', '@page_cache_kill_switch']
     tags:
       - { name: event_subscriber }
 

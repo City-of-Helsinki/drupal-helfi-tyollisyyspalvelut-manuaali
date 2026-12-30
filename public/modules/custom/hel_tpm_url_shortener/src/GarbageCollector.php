@@ -15,6 +15,11 @@ use Drupal\Core\Queue\QueueFactory;
 final class GarbageCollector {
 
   /**
+   * Maximum number of links in one queue item.
+   */
+  private const BATCH_SIZE = 50;
+
+  /**
    * Represents a timestamp set to one year in the past.
    */
   protected string $timestamp = '-1 year';
@@ -86,7 +91,10 @@ final class GarbageCollector {
    */
   protected function addToQueue(array $garbage) {
     $queue = $this->getQueue();
-    $queue->createItem($garbage);
+    // Batches keep each queue run's memory use and run time small.
+    foreach (array_chunk($garbage, self::BATCH_SIZE, TRUE) as $batch) {
+      $queue->createItem($batch);
+    }
   }
 
   /**

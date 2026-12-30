@@ -56,7 +56,8 @@
 {% for item in items %}
   <div{{ item.attributes.addClass('field__item') }}>
   {% include "@atoms/text/headings/_heading.twig" with {
-    "heading_level": 3,
+    "heading_level": 2,
+    "heading_base_class": 'h' ~ (heading_visual_level|default(2)),
     "heading": item.content,
   } %}
   </div>

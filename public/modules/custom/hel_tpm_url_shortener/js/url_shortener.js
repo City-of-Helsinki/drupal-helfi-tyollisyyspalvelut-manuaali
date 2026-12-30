@@ -1,12 +1,15 @@
-(function ($, Drupal, drupalSettings) {
+(function ($, Drupal, once) {
   Drupal.AjaxCommands.prototype.shortUrlCommand = function(ajax, data, status) {
     let form = ajax.$form;
+    if (!data.shortUrl) {
+      showPopup(Drupal.t('Copying link failed'), form);
+      return false;
+    }
     let copied = navigator.clipboard
       .writeText(data.shortUrl)
       .then(() => {
         // On success hide copy clipboard to button and create message.
         $('.create-link', form).addClass('active');
-        $('.create-link', form).prop("disabled",true);
         showPopup(Drupal.t('Link copied.'), form);
       })
       .catch((e) => {
@@ -27,7 +30,9 @@
     let clipBoardStatus = $(form).find('.clipboard-status');
     let popupTitle = $('.popup-title', clipBoardStatus);
     clipBoardStatus.css('display', 'block');
-    popupTitle.html(Drupal.t(message));
+    // Clear first, so a repeated message is announced again.
+    popupTitle.text('');
+    popupTitle.text(message);
     clipBoardStatus.fadeTo(300, 1, function() {});
     clipBoardStatus.delay(3000).fadeOut(300, function() {});
   }
@@ -45,11 +50,11 @@
     let hideShortLink = $(form).find('.hide-short-link');
     let createLinkButton = $(form).find('.create-link');
     shortUrlElement.text(shortUrl);
-    shortUrlWrapper.toggleClass('visually-hidden');
-    hideShortLink.removeClass('visually-hidden');
-    // createLinkButton.addClass('visually-hidden');
-    // createLinkButton.removeClass('active');
+    shortUrlWrapper.prop('hidden', false);
+    hideShortLink.prop('hidden', false);
     Drupal.behaviors.url_shortener.hideCreateLink(createLinkButton);
+    // Focus was on the copy button, which is now hidden.
+    hideShortLink.trigger('focus');
   }
 
   /**
@@ -67,42 +72,43 @@
    */
   Drupal.behaviors.url_shortener = {
     attach: function (context, settings) {
-      let createLink = $('.create-link', context);
-      let hideShortLink = $('.hide-short-link', context);
-      let shortLinkResult = $('.short-link-result', context);
-      // Update current path value.
-      $('.current-path', context).val(window.location.pathname + window.location.search);
-      // When current path is updated show create link
-      // When current path is updated remove previous short link.
-      this.showCreateLink(createLink);
-      this.hideShortLinkResult(shortLinkResult);
+      const behavior = this;
+      // once() per control group, so a re-attach does not add a second click
+      // handler. Elements are looked up inside each group, so several groups
+      // on one page do not affect each other.
+      once('url-shortener', '.shorten-link', context).forEach(function (wrapper) {
+        let createLink = $('.create-link', wrapper);
+        let hideShortLink = $('.hide-short-link', wrapper);
+        let shortLinkResult = $('.short-link-result', wrapper);
+        $('.current-path', wrapper).val(window.location.pathname + window.location.search);
+        behavior.showCreateLink(createLink);
+        behavior.hideShortLinkResult(shortLinkResult);
 
-      hideShortLink.click(function () {
-        Drupal.behaviors.url_shortener.hideShortLinkResult(shortLinkResult);
-        Drupal.behaviors.url_shortener.showCreateLink(createLink);
-        $(this).addClass('visually-hidden');
+        hideShortLink.on('click', function () {
+          behavior.hideShortLinkResult(shortLinkResult);
+          behavior.showCreateLink(createLink);
+          $(this).prop('hidden', true);
+          // Focus was on this button, so move it to the copy button.
+          createLink.trigger('focus');
+        });
       });
-      $(document).ready(function () {
-
-      })
     },
 
     showCreateLink: function (createLink) {
-      createLink.removeClass('visually-hidden');
+      createLink.prop('hidden', false);
       createLink.removeClass('active');
       createLink.attr('disabled', false);
     },
 
     hideCreateLink: function (createLink) {
       createLink.removeClass('active');
-      createLink.addClass('visually-hidden');
+      createLink.prop('hidden', true);
     },
 
     hideShortLinkResult: function (shortLinkResult) {
-      shortLinkResult.addClass('visually-hidden');
+      shortLinkResult.prop('hidden', true);
       $('.short-link', shortLinkResult).text('');
 
     }
   }
-  // Argument passed from InvokeCommand.
-})(jQuery, Drupal, drupalSettings);
+})(jQuery, Drupal, once);

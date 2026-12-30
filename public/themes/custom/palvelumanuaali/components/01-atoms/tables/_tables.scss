@@ -379,6 +379,17 @@ table > :not(caption) > * > * {
       @include xxl {
         grid-template-columns: 60px 3fr 1fr;
       }
+
+      // Row holding the edit form. The form itself is shown in a fixed
+      // position popup (ief_popup), so the row styling should be disabled.
+      &.ief-row-form {
+        height: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+      }
     }
 
     td {
@@ -594,6 +605,16 @@ table {
       background: clr(background-dropdown);
       margin-bottom: $space;
       padding: $space-three-fourths $space-double $space-three-fourths 20px;
+
+      // Row holding the edit form. The form itself is shown in a fixed
+      // position popup (ief_popup), so the row styling should be disabled.
+      &.ief-row-form {
+        height: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+      }
     }
     td {
       padding: 0;

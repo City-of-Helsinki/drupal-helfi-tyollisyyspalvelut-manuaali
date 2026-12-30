@@ -59,7 +59,16 @@ class ShortUrlService {
    * @throws \Drupal\Core\Entity\EntityStorageException
    */
   public function generateShortLink($redirect_path) {
-    $url = Url::fromUserInput($redirect_path);
+    // Protocol-relative input would be parsed as a host name, not a path.
+    if (str_starts_with($redirect_path, '//')) {
+      return FALSE;
+    }
+    try {
+      $url = Url::fromUserInput($redirect_path);
+    }
+    catch (\InvalidArgumentException) {
+      return FALSE;
+    }
 
     // Don't generate url to unrouted url.
     if ($url->isExternal() || !$url->isRouted() || !$url->access()) {
@@ -74,7 +83,7 @@ class ShortUrlService {
       $short_properties = [
         'hash' => $hash,
         'redirect_source' => $url->toString(),
-        'shortened_link' => '/' . $this->generateRandomString(),
+        'shortened_link' => $this->generateUnusedShortPath(),
       ];
       $shortlink = $this->entityTypeManager->getStorage('shortenerredirect')->create($short_properties);
       $shortlink->save();
@@ -108,6 +117,31 @@ class ShortUrlService {
   }
 
   /**
+   * Generates a short path that no other short link uses.
+   *
+   * @return string
+   *   The short path, for example /abc123.
+   *
+   * @throws \RuntimeException
+   *   If no unused path is found after several attempts.
+   */
+  protected function generateUnusedShortPath(): string {
+    $storage = $this->entityTypeManager->getStorage('shortenerredirect');
+    for ($attempt = 0; $attempt < 10; $attempt++) {
+      $path = '/' . $this->generateRandomString();
+      $in_use = $storage->getQuery()
+        ->accessCheck(FALSE)
+        ->condition('shortened_link', $path)
+        ->count()
+        ->execute();
+      if (!$in_use) {
+        return $path;
+      }
+    }
+    throw new \RuntimeException('Could not generate an unused short path.');
+  }
+
+  /**
    * Generate random alphanumeric string.
    *
    * @param int $length
@@ -117,20 +151,23 @@ class ShortUrlService {
    *   String used in shortened link.
    */
   protected function generateRandomString($length = 6) {
-    $chars = "abcdfghjkmnpqrstvwxyz|ABCDFGHJKLMNPQRSTVWXYZ|0123456789";
-    $sets = explode('|', $chars);
-    $all = '';
-    $randString = '';
+    // No vowels, so codes cannot spell words.
+    $sets = ['abcdfghjkmnpqrstvwxyz', 'ABCDFGHJKLMNPQRSTVWXYZ', '0123456789'];
+    $all = implode('', $sets);
+    // One character from each set, the rest from any set.
+    $chars = [];
     foreach ($sets as $set) {
-      $randString .= $set[array_rand(str_split($set))];
-      $all .= $set;
+      $chars[] = $set[random_int(0, strlen($set) - 1)];
     }
-    $all = str_split($all);
-    for ($i = 0; $i < $length - count($sets); $i++) {
-      $randString .= $all[array_rand($all)];
+    while (count($chars) < $length) {
+      $chars[] = $all[random_int(0, strlen($all) - 1)];
     }
-    $randString = str_shuffle($randString);
-    return $randString;
+    // Fisher-Yates shuffle, so the guaranteed characters are not always first.
+    for ($i = count($chars) - 1; $i > 0; $i--) {
+      $j = random_int(0, $i);
+      [$chars[$i], $chars[$j]] = [$chars[$j], $chars[$i]];
+    }
+    return implode('', $chars);
   }
 
   /**
@@ -152,7 +189,7 @@ class ShortUrlService {
       'form_id',
     ];
     $params = $url->getOptions();
-    $params['query'] = array_diff_key($params['query'], array_flip($bl));
+    $params['query'] = array_diff_key($params['query'] ?? [], array_flip($bl));
     $url->setOptions($params);
     return $url;
   }
