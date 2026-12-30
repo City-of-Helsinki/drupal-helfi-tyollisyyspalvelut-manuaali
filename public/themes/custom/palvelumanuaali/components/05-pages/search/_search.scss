@@ -250,6 +250,13 @@
           font-weight: 700;
           margin-bottom: 0;
         }
+        h3.form-item__label {
+          display: inline;
+          margin: 0;
+          font-family: inherit;
+          color: inherit;
+          text-transform: inherit;
+        }
       }
       .text-search-wrapper{
         grid-row: 1;
@@ -289,6 +296,10 @@
         legend span {
           @extend .h5;
           font-weight: 600;
+          h2 {
+            margin: 0;
+            font-weight: inherit;
+          }
         }
       }
       .sort-wrapper {

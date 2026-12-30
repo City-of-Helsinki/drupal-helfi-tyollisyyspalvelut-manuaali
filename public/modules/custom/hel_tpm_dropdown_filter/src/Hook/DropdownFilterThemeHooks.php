@@ -18,6 +18,11 @@ class DropdownFilterThemeHooks {
   use StringTranslationTrait;
 
   /**
+   * Allowed elements for the filter label.
+   */
+  private const LABEL_TAGS = ['span', 'h2', 'h3', 'h4', 'h5', 'h6'];
+
+  /**
    * Implements hook_theme().
    */
   #[Hook('theme')]
@@ -38,7 +43,8 @@ class DropdownFilterThemeHooks {
    * @param array $variables
    *   An associative array containing:
    *   - element: A checkboxes form element with #dropdown_groups and
-   *     #dropdown_single properties.
+   *     #dropdown_single properties, and optionally #dropdown_label_tag
+   *     (span, h2-h6) for the label element.
    */
   public function preprocessDropdownFilter(array &$variables): void {
     $element = $variables['element'];
@@ -87,6 +93,8 @@ class DropdownFilterThemeHooks {
     }
     $variables['id'] = $element['#id'];
     $variables['title'] = $element['#title'] ?? '';
+    $label_tag = $element['#dropdown_label_tag'] ?? 'span';
+    $variables['label_tag'] = in_array($label_tag, self::LABEL_TAGS, TRUE) ? $label_tag : 'span';
     $variables['placeholder'] = !empty($element['#description']) ? $element['#description'] : $this->t('- Any -');
     $variables['selected'] = $selected;
     $variables['groups'] = $groups;

@@ -5,6 +5,8 @@
  *
  * Available variables:
  * - form: A render element representing the form.
+ * - filters_title_tag: The element of the "Search filters" subtitle, set by
+ *   hel_tpm_search: h2 on the search page, span in the header search block.
  *
  * @see template_preprocess_views_exposed_form()
  */
@@ -37,7 +39,8 @@
     {{ form['actions']|without('reset') }}
   </div>
   <div class="filters-wrapper">
-    <span class="h5">{{ 'Search filters'|t }}</span>
+    {% set filters_title_tag = filters_title_tag|default('span') %}
+    <{{ filters_title_tag }} class="h5">{{ 'Search filters'|t }}</{{ filters_title_tag }}>
     <div class="exposed-filters">
       <div class="main-filters filters" data-is-collapsed="true" >
         {% for field in fieldsMain %}

@@ -81,6 +81,10 @@ final class DropdownFilterTest extends BrowserTestBase {
     $assert->elementNotExists('css', self::LETTERS . ' input[checked]');
 
     $assert->elementTextEquals('css', self::LETTERS . ' .form-item__label', 'bef_letters (field_bef_letters)');
+    // The label is a span unless a heading is set with #dropdown_label_tag.
+    $label = $assert->elementExists('css', self::LETTERS . ' > span.form-item__label');
+    $this->assertStringEndsWith('--label', $label->getAttribute('id'));
+    $assert->elementAttributeContains('css', self::LETTERS . ' summary', 'aria-labelledby', $label->getAttribute('id'));
     // The description is used as the placeholder instead of being rendered.
     $assert->elementTextEquals('css', self::LETTERS . ' summary', 'Choose letters');
     $assert->elementNotExists('css', self::LETTERS . ' .description');
