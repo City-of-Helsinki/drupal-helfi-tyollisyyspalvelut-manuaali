@@ -377,6 +377,22 @@ function _hel_tpm_general_create_switcher_links(EntityInterface $entity, string 
 }
 
 /**
+ * Implements hook_options_list_alter().
+ *
+ * The background color field storage is shared between paragraph types.
+ * Quick links support only the white and blue color variants.
+ */
+function hel_tpm_general_options_list_alter(array &$options, array $context): void {
+  $field_definition = $context['fieldDefinition'];
+  if ($field_definition->getTargetEntityTypeId() !== 'paragraph'
+    || $field_definition->getTargetBundle() !== 'quick_link'
+    || $field_definition->getName() !== 'field_background_color') {
+    return;
+  }
+  $options = array_intersect_key($options, array_flip(['white', 'blue']));
+}
+
+/**
  * Implements hook_field_widget_complete_WIDGET_TYPE_form_alter().
  */
 function hel_tpm_general_field_widget_complete_file_generic_form_alter(array &$field_widget_complete_form, FormStateInterface $form_state, array $context): void {

@@ -885,6 +885,26 @@ function palvelumanuaali_preprocess_paragraph__quick_link__default(&$variables, 
     $description = $content['field_short_description']['#items']->getValue()[0]['value'];
   }
   $variables['quick_link']['external'] = $link['#url']->isExternal();
+
+  // Color variant, defaults to white for quick links created before the
+  // background color field existed.
+  $paragraph = $variables['paragraph'];
+  $color = 'white';
+  if ($paragraph->hasField('field_background_color') && !$paragraph->get('field_background_color')->isEmpty()) {
+    $color = $paragraph->get('field_background_color')->value;
+  }
+  $variables['quick_link']['color'] = Html::getClass($color);
+
+  // Two-color icon: the blue version is used on the white background and the
+  // orange version on the blue background.
+  if ($paragraph->hasField('field_icon') && !$paragraph->get('field_icon')->isEmpty()) {
+    $icon = Html::getClass($paragraph->get('field_icon')->value);
+    $suffix = $color === 'blue' ? 'orange' : 'blue';
+    $theme_path = \Drupal::service('extension.list.theme')->getPath('palvelumanuaali');
+    $variables['quick_link']['icon_url'] = \Drupal::service('file_url_generator')
+      ->generateString(sprintf('%s/assets/icons/%s-%s.svg', $theme_path, $icon, $suffix));
+  }
+
   $variables['quick_link']['attributes'] = [
     'title' => $title,
     'description' => $description,

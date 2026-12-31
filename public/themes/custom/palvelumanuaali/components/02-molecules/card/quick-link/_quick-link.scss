@@ -57,7 +57,7 @@ $main-width-xl: calc(100vw - (#{$sidebar-width} ));
 
   background-color: #fff;
   border-radius: 8px;
-  padding: 2em 2.5em;
+  padding: 40px 40px 60px 40px;
   width: 100%;
   position: relative;
 
@@ -65,19 +65,68 @@ $main-width-xl: calc(100vw - (#{$sidebar-width} ));
     height: 100%;
   }
 
-  >.icon {
+  // Arrow box in the bottom right corner. The arrow is drawn with a mask so
+  // its color can be changed per color variant.
+  &__arrow {
     position: absolute;
-    right: 24px;
-    bottom: 24px;
+    right: 0;
+    bottom: 0;
+    width: 40px;
+    height: 40px;
+    border-top-left-radius: 16px;
+    border-bottom-right-radius: 8px;
+    background-color: clr(alt-header-color);
+
+    @include xl-zoom {
+      width: 62px;
+      height: 62px;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-color: clr(text-inverse);
+      mask: url("../../assets/icons/arrow-right-2.svg") center / 24px no-repeat;
+
+      @include xl-zoom {
+        mask-size: 32px;
+      }
+    }
+
+    &--external::after {
+      mask-image: url("../../assets/icons/arrow-right-2-ext.svg");
+    }
   }
 
-  .field--name-field-icon {
-    span {
-      display: block;
-    }
+  &__icon img {
+    display: block;
+    width: 48px;
+    height: 48px;
   }
   .field--name-field-short-description {
     color: $black;
   }
 
+  // Color variants, selected with the paragraph's background color field.
+  &--white {
+    background-color: clr(text-inverse);
+  }
+
+  &--blue {
+    background-color: clr(footer-color);
+
+    .field--name-field-title,
+    .field--name-field-short-description {
+      color: clr(text-inverse);
+    }
+
+    .quick-link__arrow {
+      background-color: clr(accent-orange);
+
+      &::after {
+        background-color: clr(footer-color);
+      }
+    }
+  }
 }

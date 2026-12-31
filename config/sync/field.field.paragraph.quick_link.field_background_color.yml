@@ -1,0 +1,23 @@
+uuid: 009bf964-6823-4707-958c-4df5afaea0fe
+langcode: fi
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_background_color
+    - paragraphs.paragraphs_type.quick_link
+  module:
+    - options
+id: paragraph.quick_link.field_background_color
+field_name: field_background_color
+entity_type: paragraph
+bundle: quick_link
+label: Taustaväri
+description: ''
+required: true
+translatable: false
+default_value:
+  -
+    value: white
+default_value_callback: ''
+settings: {  }
+field_type: list_string
