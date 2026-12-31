@@ -20,6 +20,8 @@ url_shortener_views:
     component:
       css/url-shortener.css: {}
   dependencies:
+    # url_shortener_views.js calls Drupal.behaviors.url_shortener.
+    - hel_tpm_url_shortener/url_shortener
     - core/drupal.ajax
     - core/jquery
     - core/drupal

@@ -12,6 +12,7 @@ use Drupal\Core\Url;
 use Drupal\content_moderation\Entity\ContentModerationState;
 use Drupal\node\NodeInterface;
 use Drupal\node\NodeTypeInterface;
+use Drupal\paragraphs\ParagraphInterface;
 use Drupal\views_infinite_scroll\Plugin\views\pager\InfiniteScroll;
 
 /**
@@ -170,6 +171,7 @@ function palvelumanuaali_preprocess_field(&$variables): void {
   _palvelumanuaali_preprocess_quick_link_fields($variables);
   _palvelumanuaali_preprocess_basic_page_fields($variables);
   _palvelumanuaali_preprocess_service_fields($variables);
+  _palvelumanuaali_preprocess_content_paragraph_title($variables);
 }
 
 /**
@@ -754,6 +756,35 @@ function _palvelumanuaali_preprocess_basic_page_fields(array &$variables): void 
       $variables['items'][$key]['attributes']->setAttribute('class', 'margin-bottom-double-space');
     }
   }
+}
+
+/**
+ * Sets the visual heading level for the 'Content' paragraph title.
+ *
+ * The title is always rendered as an h2 for document structure. On basic
+ * pages it is styled as an h3, elsewhere (e.g. landing pages) as an h2.
+ *
+ * @param array $variables
+ *   Variable array.
+ *
+ * @return void
+ *   -
+ */
+function _palvelumanuaali_preprocess_content_paragraph_title(array &$variables): void {
+  if ($variables['field_name'] !== 'field_title'
+    || $variables['element']['#entity_type'] !== 'paragraph'
+    || $variables['element']['#bundle'] !== 'content') {
+    return;
+  }
+
+  // Walk up through possible nested paragraphs to the host entity.
+  $entity = $variables['element']['#object'];
+  while ($entity instanceof ParagraphInterface) {
+    $entity = $entity->getParentEntity();
+  }
+
+  $is_basic_page = $entity instanceof NodeInterface && $entity->bundle() === 'basic_page';
+  $variables['heading_visual_level'] = $is_basic_page ? 3 : 2;
 }
 
 /**

@@ -1,0 +1,21 @@
+{#
+/**
+ * @file
+ * Theme override to present a contact info entity.
+ *
+ * Adds the "contact-card" class, which the service page contact sections
+ * ("Yhteystiedot" and "Sisäiset yhteystiedot") use for styling.
+ *
+ * Available variables:
+ * - content: A list of content items. Use 'content' to print all content, or
+ *   print a subset such as 'content.title'.
+ * - attributes: HTML attributes for the container element.
+ *
+ * @see template_preprocess_contact_info()
+ */
+#}
+<article{{ attributes.addClass('contact-card') }}>
+  {% if content %}
+    {{- content -}}
+  {% endif %}
+</article>

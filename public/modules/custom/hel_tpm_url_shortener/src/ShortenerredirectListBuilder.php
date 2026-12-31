@@ -85,6 +85,8 @@ class ShortenerredirectListBuilder extends EntityListBuilder {
    */
   public function buildHeader() {
     $header['id'] = $this->t('ID');
+    $header['shortened_link'] = $this->t('Short path');
+    $header['redirect_source'] = $this->t('Target page');
     $header['created'] = $this->t('Created');
     $header['changed'] = $this->t('Updated');
     return $header + parent::buildHeader();
@@ -96,6 +98,9 @@ class ShortenerredirectListBuilder extends EntityListBuilder {
   public function buildRow(EntityInterface $entity) {
     /** @var \Drupal\hel_tpm_url_shortener\ShortenerredirectInterface $entity */
     $row['id'] = $entity->toLink();
+    // Plain text: the table escapes it, and a link would redirect on click.
+    $row['shortened_link'] = (string) $entity->get('shortened_link')->uri;
+    $row['redirect_source'] = '/' . ltrim((string) $entity->getRedirectSource(), '/');
     $row['created'] = $this->dateFormatter->format($entity->getCreatedTime());
     $row['changed'] = $this->dateFormatter->format($entity->getChangedTime());
     return $row + parent::buildRow($entity);

@@ -43,10 +43,14 @@ function _hel_tpm_url_shortener_garbage_collection() {
  * Implements hook_form_alter().
  */
 function hel_tpm_url_shortener_form_alter(&$form, FormStateInterface $form_state, $form_id) {
-  if ($form_id === 'views_exposed_form' && in_array('views_exposed_form__solr_service_search__page', $form['#theme'])) {
+  if ($form_id !== 'views_exposed_form' || !in_array('views_exposed_form__solr_service_search__page', (array) ($form['#theme'] ?? []), TRUE)) {
+    return;
+  }
+  // Only logged-in users get the button, so cached copies of the form must
+  // not be shared between logged-in and anonymous users.
+  $form['#cache']['contexts'][] = 'user.roles:authenticated';
+  if (\Drupal::currentUser()->isAuthenticated()) {
     $short_link_form = \Drupal::formBuilder()->getForm('Drupal\hel_tpm_url_shortener\Form\ShortenUrlLinkFormViews');
-    if (\Drupal::currentUser()->isAuthenticated()) {
-      $form['short_url_form'] = $short_link_form['wrapper'];
-    }
+    $form['short_url_form'] = $short_link_form['wrapper'];
   }
 }

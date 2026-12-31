@@ -2,10 +2,10 @@
 
 namespace Drupal\hel_tpm_url_shortener\Form;
 
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Url;
 use Drupal\hel_tpm_url_shortener\Ajax\ShortUrlCommand;
 use Drupal\hel_tpm_url_shortener\ShortUrlService;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -55,24 +55,26 @@ class ShortenUrlLinkForm extends FormBase {
     $element['current_path'] = [
       '#type' => 'hidden',
       '#attributes' => ['class' => ['current-path']],
-      '#disabled' => TRUE,
       '#attached' => [
         'library' => [
           'hel_tpm_url_shortener/url_shortener',
         ],
       ],
     ];
+    // The label is tied to the button, so clicking it presses the button.
+    $button_id = Html::getUniqueId('shorten-link-copy');
     $element['label'] = [
       '#type' => 'html_tag',
       '#tag' => 'label',
-      '#attributes' => ['class' => ['label']],
+      '#attributes' => ['class' => ['label'], 'for' => $button_id],
       '#value' => $this->t('Copy link to search results'),
     ];
     $element['submit'] = [
       '#type' => 'button',
+      '#id' => $button_id,
       '#value' => $this->t('Copy Link To Search Results'),
       '#attributes' => [
-        'tabindex' => 0,
+        'id' => $button_id,
         'class' => ['create-link'],
         'title' => $this->t('Copy Link To Search Results'),
       ],
@@ -83,21 +85,27 @@ class ShortenUrlLinkForm extends FormBase {
       ],
     ];
 
+    // role="status" makes screen readers announce the copy result.
     $element['clipboard-status'] = [
-      '#markup' => '<div class="clipboard-status popup pill--small-message-base pill--small-message-url pill--small-message--add pill--padding-small-text small-font font-primary-blue font-weight-bold"><div class="popup-title"></div></div>',
+      '#markup' => '<div role="status" class="clipboard-status popup pill--small-message-base pill--small-message-url pill--small-message--add pill--padding-small-text small-font font-primary-blue font-weight-bold"><div class="popup-title"></div></div>',
     ];
 
+    // Elements that start out hidden use the hidden attribute, which also
+    // takes them out of the tab order and away from screen readers.
     $element['hide_short_link'] = [
       '#type' => 'html_tag',
-      '#tag' => 'div',
+      '#tag' => 'button',
+      '#value' => $this->t('Hide short link'),
       '#attributes' => [
-        'class' => ['hide-short-link', 'visually-hidden'],
-        'title' => $this->t('Hide Short Link'),
+        'type' => 'button',
+        'class' => ['hide-short-link'],
+        'title' => $this->t('Hide short link'),
+        'hidden' => 'hidden',
       ],
     ];
     $element['link'] = [
       '#type' => 'markup',
-      '#markup' => '<div class="short-link-result visually-hidden"><div class="short-link"></div></div>',
+      '#markup' => '<div class="short-link-result" hidden><div class="short-link"></div></div>',
       '#attributes' => [
         'class' => ['short-link'],
       ],
@@ -116,9 +124,7 @@ class ShortenUrlLinkForm extends FormBase {
   /**
    * {@inheritdoc}
    */
-  public function submitForm(array &$form, FormStateInterface $form_state) {
-    return $form['wrapper'];
-  }
+  public function submitForm(array &$form, FormStateInterface $form_state) {}
 
   /**
    * Handles AJAX submission for the form.
@@ -132,27 +138,12 @@ class ShortenUrlLinkForm extends FormBase {
    *   An AJAX response with commands to process the shortened URL.
    */
   public function customSubmitAjax(array &$form, FormStateInterface $form_state) {
-    $path = $this->getCurrentPath($form_state);
+    $path = (string) $form_state->getValue('current_path');
     $url = $this->urlShortener->generateShortLink($path);
     $response = new AjaxResponse();
-    $response->addCommand(new ShortUrlCommand($url->getShortUrl()));
+    // An empty URL tells the JavaScript that no link could be created.
+    $response->addCommand(new ShortUrlCommand($url ? $url->getShortUrl() : ''));
     return $response;
-  }
-
-  /**
-   * Retrieves the current path based on the form state.
-   *
-   * @param \Drupal\Core\Form\FormStateInterface $form_state
-   *   The form state object containing the current form's data.
-   *
-   * @return string
-   *   The translated URL string derived from the current path.
-   */
-  protected function getCurrentPath(FormStateInterface $form_state) {
-    $path = $form_state->getValue('current_path');
-    $url = Url::fromUserInput($path);
-    return $url->toString();
-
   }
 
 }

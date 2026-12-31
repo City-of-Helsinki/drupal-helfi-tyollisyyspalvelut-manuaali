@@ -1,0 +1,9 @@
+hel_tpm_url_shortener_js_test.page:
+  path: '/hel-tpm-url-shortener-js-test'
+  defaults:
+    _controller: '\Drupal\hel_tpm_url_shortener_js_test\Controller\CopyLinkTestController::page'
+    _title: 'Copy link test'
+  requirements:
+    # Open on purpose: a test page in a hidden test module that is only
+    # installed on test sites. Creating a link still needs a logged-in user.
+    _access: 'TRUE'

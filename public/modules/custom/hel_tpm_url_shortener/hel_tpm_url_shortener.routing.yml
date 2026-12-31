@@ -9,5 +9,9 @@ hel_tpm_url_shortener.shortener_ajax:
   path: '/hel_tpm_url_shortener/ajax/url-shortener'
   defaults:
     _controller: 'Drupal\hel_tpm_url_shortener\Controller\ShortUrlAjaxController::createShortUrl'
+  # POST with a CSRF token, so other sites cannot create links in a logged-in
+  # user's name.
+  methods: [POST]
   requirements:
     _role: 'authenticated'
+    _csrf_request_header_token: 'TRUE'
