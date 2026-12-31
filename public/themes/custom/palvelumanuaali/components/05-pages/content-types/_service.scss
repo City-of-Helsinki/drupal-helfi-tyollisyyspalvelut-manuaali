@@ -436,6 +436,13 @@
       margin-top: -110px;
       visibility: hidden;
     }
+    // Same gap below every heading, regardless of viewport width.
+    .group-label.group-label--h4 {
+      margin-bottom: $space;
+      + * {
+        margin-top: 0;
+      }
+    }
   }
   .group-left {
     border-right: 2px solid $blue10;
